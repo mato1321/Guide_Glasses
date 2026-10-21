@@ -13,6 +13,7 @@ t óng b ù r én l iǎn @同步人臉
 zh è sh ì sh éi @這是誰
 x ià y ī d uàn @下一段
 ch í x ù zh ēn c è q ián f āng @持續偵測前方
+g uān b ì ch í x ù zh ēn c è @關閉持續偵測
 ch á g ōng ch ē l ù x iàn @查公車路線
 q uè r èn g ōng ch ē @確認公車
 w ǒ y ào sh uō h uà @我要說話

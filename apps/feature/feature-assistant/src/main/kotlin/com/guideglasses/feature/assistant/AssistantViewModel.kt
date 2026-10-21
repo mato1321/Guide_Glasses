@@ -140,17 +140,17 @@ class AssistantViewModel @Inject constructor(
             return
         }
 
-        // 麥克風只有一組，喚醒監聽必須先讓位。
-        wakeWordJob?.cancel()
-        wakeWordJob = null
+        // 指令偵測不停：它是常駐的同一條錄音，取消收集者也不會放掉麥克風（實機上聆聽中
+        // 照樣聽得到「關閉持續偵測」）。聆聽中只接受停止類指令，見 [onVoiceCommand]。
 
         if (!speechGateway.isAvailable) {
             announce(MESSAGE_NO_ASR, AnnouncementPriority.USER_RESPONSE)
             return
         }
 
-        // 使用者開口時，先讓正在播的內容安靜下來。
-        announcementManager.clearAtOrBelow(AnnouncementPriority.NAVIGATION)
+        // 使用者開口時全部安靜，聽完才恢復 —— 播報期間的聲音辨識會整段丟掉，
+        // 有一句播報使用者的話就被切斷。見 AnnouncementManager.pauseForListening。
+        announcementManager.pauseForListening()
 
         listeningJob?.cancel()
         listeningJob = viewModelScope.launch {
@@ -168,11 +168,14 @@ class AssistantViewModel @Inject constructor(
                         _state.update { it.copy(transcript = event.text) }
 
                     is SpeechEvent.FinalResult -> {
+                        // 聽完了就恢復播報，「正在查詢公車路線」這類進度與回答才講得出來。
+                        announcementManager.resumeAfterListening()
                         _state.update { it.copy(transcript = event.text, phase = Phase.THINKING) }
                         handleUtterance(event.text)
                     }
 
                     is SpeechEvent.Failed -> {
+                        announcementManager.resumeAfterListening()
                         _state.update { it.copy(phase = Phase.IDLE) }
                         announce(messageFor(event.error), AnnouncementPriority.USER_RESPONSE)
                     }
@@ -186,7 +189,11 @@ class AssistantViewModel @Inject constructor(
          * 在 job 裡呼叫時 `listeningJob.isActive` 還是 true，
          * 會被自己的防重入檢查擋掉，耳朵就再也還不回來了。
          */
-        listeningJob?.invokeOnCompletion { startWakeWordListening() }
+        listeningJob?.invokeOnCompletion {
+            // 沒聽到結果就結束（例如被取消）也要恢復播報。已經換成下一次聆聽時不能恢復。
+            if (listeningJob?.isActive != true) announcementManager.resumeAfterListening()
+            startWakeWordListening()
+        }
     }
 
     /**
@@ -247,11 +254,24 @@ class AssistantViewModel @Inject constructor(
     }
 
     private fun onVoiceCommand(keyword: String) {
+        // 聆聽中（含聽完、還在處理那句話的時候）只接受停止類指令：使用者自由講話時，
+        // 句子裡可能剛好有別的指令詞（「我想知道前面有什麼店」）。以前這段時間的指令
+        // 一律被丟掉，聆聽中說「停止播報」「關閉持續偵測」都沒有作用。
+        if (listeningJob?.isActive == true) {
+            val intent = VoiceCommand.intentFor(keyword)
+            if (intent !in INTENTS_WHILE_LISTENING) {
+                Log.i(TAG, "聆聽中，忽略語音指令「$keyword」")
+                return
+            }
+            Log.i(TAG, "聆聽中聽到「$keyword」→ 結束聆聽")
+            cancelListening()
+        }
+
         if (VoiceCommand.isStartListening(keyword)) {
             Log.i(TAG, "語音指令：「$keyword」→ 開始聆聽")
             // 這裡不響提示音：「可以說了」的提示音在辨識真的開始聽時才響（ReadyForSpeech）。
             appendLog("🎤 $keyword")
-            // 跟以前按「說話」按鈕走同一條路：暫停指令監聽、開始語音辨識，辨識完自動恢復。
+            // 跟以前按「說話」按鈕走同一條路：暫停播報、開始語音辨識，辨識完自動恢復。
             onAssistantTriggered()
             return
         }
@@ -333,6 +353,7 @@ class AssistantViewModel @Inject constructor(
         listeningJob?.cancel()
         listeningJob = null
         speechGateway.cancel()
+        announcementManager.resumeAfterListening()
         _state.update { it.copy(phase = Phase.IDLE) }
     }
 
@@ -401,7 +422,9 @@ class AssistantViewModel @Inject constructor(
 
             AssistantIntent.DETECT_OBSTACLES -> detectObstacles()
 
-            AssistantIntent.WATCH_OBSTACLES -> toggleObstacleWatch()
+            AssistantIntent.WATCH_OBSTACLES -> startObstacleWatch()
+
+            AssistantIntent.STOP_WATCH_OBSTACLES -> stopObstacleWatch()
 
             AssistantIntent.PLAN_BUS_ROUTE -> planBusRoute()
 
@@ -550,23 +573,22 @@ class AssistantViewModel @Inject constructor(
     }
 
     /**
-     * 開始／停止「持續」偵測前方。
+     * 開始「持續」偵測前方。
      *
      * 這是為了解決「一個指令拍一張、拍完就沒了」對盲人不友善的問題 ——
      * 開著之後相機串流一直跑，每一張都推論，只有真的有危險（5 公尺內的
      * 車、人、機車…）才會出聲，而且同一個物體 5 秒內只講一次。
      *
-     * 再說一次同樣的指令就會關閉。用 [speak] 送出讓每一則也寫進畫面的
-     * 對話記錄，方便在眼鏡上（拿不到 logcat 時）除錯。
+     * 已經開著時再說一次**不會關掉** —— 以前是開關切換，使用者不確定有沒有開而
+     * 再說一次（或眼鏡聽到自己播報的指令詞），反而把安全功能關掉。關閉見 [stopObstacleWatch]。
+     * 用 [speak] 送出讓每一則也寫進畫面的對話記錄，方便在眼鏡上（拿不到 logcat 時）除錯。
      *
      * ⚠️ 目前 job 綁在 ViewModel 上，MainActivity 被銷毀時會一起停。
      * 之後會把它搬進前景服務，讓螢幕關掉也持續運作 —— 見 LATENCY_PLAN 階段 2。
      */
-    private fun toggleObstacleWatch() {
+    private fun startObstacleWatch() {
         if (obstacleWatchJob?.isActive == true) {
-            obstacleWatchJob?.cancel()
-            obstacleWatchJob = null
-            announce(MESSAGE_WATCH_STOPPED, AnnouncementPriority.USER_RESPONSE)
+            announce(MESSAGE_WATCH_ALREADY_ON, AnnouncementPriority.USER_RESPONSE)
             return
         }
 
@@ -577,6 +599,18 @@ class AssistantViewModel @Inject constructor(
             // （相機出錯、模型不可用）。不講的話使用者會以為還在偵測。
             announce(MESSAGE_WATCH_INTERRUPTED, AnnouncementPriority.USER_RESPONSE)
         }
+    }
+
+    /** 關閉持續偵測。沒開著時也要回話，使用者才知道指令有聽到。 */
+    private fun stopObstacleWatch() {
+        if (obstacleWatchJob?.isActive != true) {
+            announce(MESSAGE_WATCH_NOT_ON, AnnouncementPriority.USER_RESPONSE)
+            return
+        }
+
+        obstacleWatchJob?.cancel()
+        obstacleWatchJob = null
+        announce(MESSAGE_WATCH_STOPPED, AnnouncementPriority.USER_RESPONSE)
     }
 
     // ===== 公車 =====
@@ -984,6 +1018,12 @@ class AssistantViewModel @Inject constructor(
     private companion object {
         const val TAG = "Assistant"
 
+        /** 聆聽中說了也會執行的指令（停止播報、不要說了、關閉持續偵測），見 [onVoiceCommand]。 */
+        val INTENTS_WHILE_LISTENING = setOf(
+            AssistantIntent.STOP,
+            AssistantIntent.STOP_WATCH_OBSTACLES,
+        )
+
         /** 這是常駐 App，記錄不設上限的話跑一整天會把記憶體吃光。 */
         const val MAX_LOG_LINES = 60
 
@@ -1045,9 +1085,14 @@ class AssistantViewModel @Inject constructor(
         const val MESSAGE_SCANNING_AHEAD = "正在看前面"
         const val MESSAGE_NOTHING_AHEAD = "前面沒有偵測到障礙物"
         const val MESSAGE_OBSTACLE_UNAVAILABLE = "障礙物偵測目前不可用，缺少模型檔"
-        const val MESSAGE_WATCH_STARTED = "開始持續偵測前方，有危險我會提醒你"
-        const val MESSAGE_WATCH_STOPPED = "已停止持續偵測前方"
-        const val MESSAGE_WATCH_INTERRUPTED = "持續偵測前方已中斷，要再開請再說一次持續偵測前方"
+        // 持續偵測的回話刻意不提「持續偵測」：指令偵測一直開著（播報中也要能喊停），
+        // 喇叭講出「持續偵測前方」「關閉持續偵測」會被自己聽到又觸發一次 ——
+        // 實機上聽過自己的「開始持續偵測前方」再開一次（DEVICE_FINDINGS §23.5）。
+        const val MESSAGE_WATCH_STARTED = "好，開始注意前方，有危險我會提醒你"
+        const val MESSAGE_WATCH_STOPPED = "好，停止注意前方"
+        const val MESSAGE_WATCH_INTERRUPTED = "注意前方的功能中斷了，需要的話請重新開啟"
+        const val MESSAGE_WATCH_ALREADY_ON = "已經在注意前方了"
+        const val MESSAGE_WATCH_NOT_ON = "目前沒有在注意前方"
 
         const val MESSAGE_BUS_PLANNING = "正在查詢公車路線"
         const val MESSAGE_BUS_CONFIRMING = "正在核對車號"

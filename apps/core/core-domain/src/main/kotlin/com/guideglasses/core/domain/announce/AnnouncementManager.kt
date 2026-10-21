@@ -32,9 +32,33 @@ class AnnouncementManager(
      */
     private var speakingToken: Long = 0L
 
+    /** 使用者正在說話，見 [pauseForListening]。 */
+    @Volatile
+    private var listening = false
+
     /** 提交一則播報。呼叫端不需等待，實際播報在 [scope] 中進行。 */
     fun announce(announcement: Announcement) {
         scope.launch { submit(announcement) }
+    }
+
+    /**
+     * 使用者說了「我要說話」：立刻閉嘴、清空佇列，之後送來的播報**一律丟掉**
+     * （連危險警示也是），直到 [resumeAfterListening]。
+     *
+     * 語音辨識在播報的那幾秒會把收到的聲音整段丟掉（不然會聽到自己），
+     * 所以聆聽中只要有一句播報，使用者的話就被切成兩半。實機上持續偵測每 3–5 秒
+     * 一句「就在眼前，行人」，辨識結果只剩「政策」（偵測）—— 一直「聽不懂，請再說一次」。
+     *
+     * 丟掉而不是補播：聆聽結束後才講的危險與方向提醒已經過時。
+     */
+    fun pauseForListening() {
+        listening = true
+        stopAll()
+    }
+
+    /** 聆聽結束（辨識完、失敗或取消），之後的播報恢復正常。 */
+    fun resumeAfterListening() {
+        listening = false
     }
 
     /** 使用者說「停」。清空佇列並立即靜音。 */
@@ -66,6 +90,8 @@ class AnnouncementManager(
     }
 
     private suspend fun submit(announcement: Announcement) {
+        if (listening) return
+
         val started = mutex.withLock {
             when (val outcome = queue.submit(announcement, now())) {
                 is AnnouncementQueue.SubmitOutcome.Speaking -> {

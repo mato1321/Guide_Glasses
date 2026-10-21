@@ -15,6 +15,7 @@ import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicLong
 import kotlin.math.abs
 
 /**
@@ -95,8 +96,16 @@ class SherpaOfflineTtsAnnouncer(
     @Volatile
     private var chineseLoadFinished = false
 
-    /** 使用者說了「停」。合成回呼看到它就中止，不必等整句合成完。 */
-    private val cancelled = AtomicBoolean(false)
+    /**
+     * 每次 [stop] 加一。每則播報在 [speak] 時記下當下的值，之後看到值變了就是被叫停。
+     *
+     * 以前是一個共用的 `cancelled` 旗標：[stop] 設成 true、[speak] 再設回 false。
+     * 但打斷時 `AnnouncementManager` 是 stop 完馬上 speak 下一則，舊的那則每 20ms
+     * 才看一次旗標，看不到 true 就繼續等一條已經被暫停的音軌播完 —— 永遠等不到，
+     * 後面的播報全部排在它後面，整支 App 從此沒有聲音。實機上就是「持續偵測前方」
+     * 的危險警示打斷開場白之後再也不出聲（DEVICE_FINDINGS §23.5）。
+     */
+    private val generation = AtomicLong(0)
 
     @Volatile
     private var currentTrack: AudioTrack? = null
@@ -162,7 +171,7 @@ class SherpaOfflineTtsAnnouncer(
             )
         }
 
-        cancelled.set(false)
+        val gen = generation.get()
         speaking.set(true)
         /*
          * worker 是單執行緒，而模型載入也排在同一條上 ——
@@ -170,11 +179,11 @@ class SherpaOfflineTtsAnnouncer(
          * 不需要額外的等待邏輯。開機後前十幾秒說的話會晚一點唸出來，
          * 但不會像原本那樣直接消失。
          */
-        worker.execute { synthesizeAndPlay(voice, announcement.text, onDone) }
+        worker.execute { synthesizeAndPlay(voice, announcement.text, gen, onDone) }
     }
 
     override fun stop() {
-        cancelled.set(true)
+        generation.incrementAndGet()
         // 立刻丟掉已經排進去的音訊，否則使用者說「停」之後還會聽到
         // 緩衝區裡剩下的一兩秒。
         currentTrack?.runCatching {
@@ -234,8 +243,11 @@ class SherpaOfflineTtsAnnouncer(
      * 整個播報的單一出口 —— 確保無論走快取、走合成還是失敗，
      * `speaking` 與 `onDone` 都只被收拾一次。
      */
-    private fun synthesizeAndPlay(voice: OfflineVoice, text: String, onDone: () -> Unit) {
+    private fun synthesizeAndPlay(voice: OfflineVoice, text: String, gen: Long, onDone: () -> Unit) {
         try {
+            // 還在排隊時就被叫停了（被下一則打斷）—— 不要再唸一句過時的話。
+            if (isCancelled(gen)) return
+
             val engine = loadVoice(voice)
             if (engine == null) {
                 // 已經在 worker 上了，不能再丟例外給 FallbackAnnouncer 接。
@@ -245,23 +257,27 @@ class SherpaOfflineTtsAnnouncer(
             }
 
             val sampleRate = engine.sampleRate()
-            if (!playFromCache(voice, text, sampleRate)) {
-                synthesizeFresh(voice, engine, text, sampleRate)
+            if (!playFromCache(voice, text, sampleRate, gen)) {
+                synthesizeFresh(voice, engine, text, sampleRate, gen)
             }
         } catch (e: Exception) {
             Log.e(TAG, "播報失敗：$text", e)
         } finally {
-            speaking.set(false)
+            // 被打斷的那則不能收拾 speaking —— 打斷它的下一則已經把它設成 true 了。
+            if (!isCancelled(gen)) speaking.set(false)
             // 契約：無論成功與否都要恰好回報一次，否則佇列從此不再前進。
             onDone()
         }
     }
+
+    private fun isCancelled(gen: Long): Boolean = generation.get() != gen
 
     private fun synthesizeFresh(
         voice: OfflineVoice,
         engine: OfflineTts,
         text: String,
         sampleRate: Int,
+        gen: Long,
     ) {
         var track: AudioTrack? = null
         var samplesWritten = 0L
@@ -298,7 +314,7 @@ class SherpaOfflineTtsAnnouncer(
              */
             val onSamples = object : Function1<FloatArray, Int> {
                 override fun invoke(samples: FloatArray): Int {
-                    if (cancelled.get()) return STOP_GENERATING
+                    if (isCancelled(gen)) return STOP_GENERATING
                     if (firstChunkAt == 0L) firstChunkAt = System.currentTimeMillis()
 
                     // 快取存原始樣本，播放才套增益 —— 兩條路徑因此永遠一樣大聲。
@@ -328,10 +344,10 @@ class SherpaOfflineTtsAnnouncer(
                     }",
             )
 
-            drain(track, samplesWritten)
+            drain(track, samplesWritten, gen)
 
             // 被使用者打斷的內容只有半截，存進去下次會播出殘缺的句子。
-            if (!cancelled.get() && samplesWritten > 0) {
+            if (!isCancelled(gen) && samplesWritten > 0) {
                 writeCache(voice, text, collected.flatten())
             }
         } finally {
@@ -351,7 +367,7 @@ class SherpaOfflineTtsAnnouncer(
      *
      * @return 是否命中快取。false 代表要走合成。
      */
-    private fun playFromCache(voice: OfflineVoice, text: String, sampleRate: Int): Boolean {
+    private fun playFromCache(voice: OfflineVoice, text: String, sampleRate: Int, gen: Long): Boolean {
         val file = cacheFileFor(voice, text)
         if (!file.isFile || file.length() < BYTES_PER_SAMPLE) return false
 
@@ -372,12 +388,12 @@ class SherpaOfflineTtsAnnouncer(
             track.play()
 
             var offset = 0
-            while (offset < amplified.size && !cancelled.get()) {
+            while (offset < amplified.size && !isCancelled(gen)) {
                 val count = minOf(PLAYBACK_CHUNK_SAMPLES, amplified.size - offset)
                 track.write(amplified, offset, count, AudioTrack.WRITE_BLOCKING)
                 offset += count
             }
-            drain(track, offset.toLong())
+            drain(track, offset.toLong(), gen)
 
             Log.i(
                 TAG,
@@ -520,9 +536,24 @@ class SherpaOfflineTtsAnnouncer(
      *
      * `generateWithCallback` 返回只代表**寫完**，不代表**播完** ——
      * 少了這一步，`onDone` 會提早觸發，下一則播報就會蓋掉還在播的這一則。
+     *
+     * 播放位置超過 [DRAIN_STALL_MILLIS] 完全沒前進就放棄等待 —— 音軌被暫停、
+     * 音訊路徑被切換時位置可能永遠追不上寫入量，等下去整個播報佇列就停了。
+     * 寧可這一句的尾巴被切掉，也不要之後的危險警示全部消失。
      */
-    private fun drain(track: AudioTrack, samplesWritten: Long) {
-        while (!cancelled.get() && track.playbackHeadPosition < samplesWritten) {
+    private fun drain(track: AudioTrack, samplesWritten: Long, gen: Long) {
+        var lastPosition = -1
+        var lastProgressAt = System.currentTimeMillis()
+        while (!isCancelled(gen) && track.playbackHeadPosition < samplesWritten) {
+            val position = track.playbackHeadPosition
+            val now = System.currentTimeMillis()
+            if (position != lastPosition) {
+                lastPosition = position
+                lastProgressAt = now
+            } else if (now - lastProgressAt > DRAIN_STALL_MILLIS) {
+                Log.w(TAG, "音軌停在 $position／$samplesWritten 超過 ${DRAIN_STALL_MILLIS}ms，不再等它播完")
+                return
+            }
             Thread.sleep(DRAIN_POLL_MILLIS)
         }
 
@@ -534,7 +565,7 @@ class SherpaOfflineTtsAnnouncer(
          *
          * 這對每一句都會發生，只是名字剛好在句尾才特別明顯。
          */
-        if (!cancelled.get()) Thread.sleep(TAIL_PADDING_MILLIS)
+        if (!isCancelled(gen)) Thread.sleep(TAIL_PADDING_MILLIS)
     }
 
     private companion object {
@@ -547,6 +578,9 @@ class SherpaOfflineTtsAnnouncer(
         const val BUFFER_MULTIPLIER = 4
         const val MIN_BUFFER_BYTES = 16 * 1024
         const val DRAIN_POLL_MILLIS = 20L
+
+        /** 播放位置多久沒前進就當作卡住，見 [drain]。正常播放時位置會一直前進。 */
+        const val DRAIN_STALL_MILLIS = 1_000L
 
         /**
          * 播完之後多等一下再關掉音軌。

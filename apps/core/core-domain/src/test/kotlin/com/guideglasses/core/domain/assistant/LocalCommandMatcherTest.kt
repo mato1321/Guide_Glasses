@@ -49,6 +49,23 @@ class LocalCommandMatcherTest {
     }
 
     @Test
+    fun `開啟與關閉持續偵測的各種說法`() {
+        listOf("持續偵測前方", "開始持續偵測", "開啟持續偵測")
+            .forEach { assertThat(matcher.match(it)).isEqualTo(AssistantIntent.WATCH_OBSTACLES) }
+
+        listOf("關閉持續偵測", "關掉持續偵測", "停止持續偵測前方", "取消持續偵測", "不要持續偵測了", "Stop watching")
+            .forEach { assertThat(matcher.match(it)).isEqualTo(AssistantIntent.STOP_WATCH_OBSTACLES) }
+    }
+
+    @Test
+    fun `關閉持續偵測不會被當成停止播報`() {
+        // 「停止」「取消」是 STOP 的片語；排在 STOP 後面的話，偵測會照樣開著。
+        assertThat(matcher.match("停止持續偵測")).isEqualTo(AssistantIntent.STOP_WATCH_OBSTACLES)
+        // 一般的停止不受影響。
+        assertThat(matcher.match("停，持續偵測前方")).isEqualTo(AssistantIntent.STOP)
+    }
+
+    @Test
     fun `重複播報的各種說法`() {
         listOf("再說一次", "重複", "剛剛說什麼", "沒聽清楚")
             .forEach { utterance ->

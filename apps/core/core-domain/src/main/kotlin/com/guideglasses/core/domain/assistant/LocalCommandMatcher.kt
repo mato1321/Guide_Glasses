@@ -79,6 +79,15 @@ class LocalCommandMatcher {
          * 例如沒有人會對助理說「啟用人臉辨識」，他們會說「這是誰」。
          */
         val ORDERED_RULES: List<Pair<AssistantIntent, List<String>>> = listOf(
+            // 唯一排在 STOP 之前的規則：「停止持續偵測」「取消持續偵測」含有 STOP 的
+            // 「停止」「取消」，排在後面就只會停掉正在講的話，偵測照樣開著。
+            // 片語都帶著「持續偵測」，「停，前面有什麼」這類一般的停止不受影響。
+            // 也必須排在 WATCH_OBSTACLES 之前 —— 那邊的「持續偵測」會吃掉這些說法。
+            AssistantIntent.STOP_WATCH_OBSTACLES to listOf(
+                "關閉持續偵測", "關掉持續偵測", "停止持續偵測", "取消持續偵測",
+                "結束持續偵測", "不要持續偵測", "stopwatching",
+            ),
+
             AssistantIntent.STOP to listOf(
                 "停止", "停下", "別說了", "不要說了", "安靜", "閉嘴", "取消",
                 "stop", "quiet",

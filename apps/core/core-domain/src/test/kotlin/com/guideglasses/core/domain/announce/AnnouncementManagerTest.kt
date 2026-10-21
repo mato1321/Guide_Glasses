@@ -192,4 +192,35 @@ class AnnouncementManagerTest {
         // 導航提示已被清掉，不會接著播。
         assertThat(announcer.spoken).containsExactly("危險警示")
     }
+
+    @Test
+    fun `聆聽時立刻閉嘴，之後連危險警示也不出聲`() = runTest {
+        val announcer = FakeAnnouncer()
+        val manager = AnnouncementManager(announcer, CoroutineScope(UnconfinedTestDispatcher(testScheduler))) { 0L }
+
+        manager.announce(announcement("公車方案很長的說明", AnnouncementPriority.USER_RESPONSE))
+        manager.announce(announcement("排隊中的導航提示", AnnouncementPriority.NAVIGATION))
+
+        manager.pauseForListening()
+        assertThat(announcer.stopCount).isEqualTo(1)
+
+        manager.announce(announcement("正前方，就在眼前，行人", AnnouncementPriority.CRITICAL))
+        announcer.finishCurrent()
+
+        assertThat(announcer.spoken).containsExactly("公車方案很長的說明")
+    }
+
+    @Test
+    fun `聆聽結束後恢復播報，聆聽中的不補播`() = runTest {
+        val announcer = FakeAnnouncer()
+        val manager = AnnouncementManager(announcer, CoroutineScope(UnconfinedTestDispatcher(testScheduler))) { 0L }
+
+        manager.pauseForListening()
+        manager.announce(announcement("聆聽中的危險警示", AnnouncementPriority.CRITICAL))
+        manager.resumeAfterListening()
+
+        manager.announce(announcement("你問題的回答", AnnouncementPriority.USER_RESPONSE))
+
+        assertThat(announcer.spoken).containsExactly("你問題的回答")
+    }
 }

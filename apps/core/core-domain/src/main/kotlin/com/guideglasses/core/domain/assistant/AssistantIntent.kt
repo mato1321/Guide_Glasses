@@ -25,14 +25,21 @@ enum class AssistantIntent(
     ),
 
     /**
-     * 開始或停止「持續」偵測前方。
+     * 開始「持續」偵測前方。
      *
      * 與 [DETECT_OBSTACLES]（問一次拍一張）不同 —— 這個開著之後相機串流一直跑，
-     * 走路時自動提醒接近中的危險。再說一次同樣的指令會關閉。
+     * 走路時自動提醒接近中的危險。已經開著時再說一次**不會關掉**，
+     * 關閉要用 [STOP_WATCH_OBSTACLES] —— 安全功能不該因為多說一次就消失。
      */
     WATCH_OBSTACLES(
         toolName = "watch_obstacles",
-        description = "開始或停止持續偵測前方障礙物，走路時自動提醒危險",
+        description = "開始持續偵測前方障礙物，走路時自動提醒危險",
+    ),
+
+    /** 關閉 [WATCH_OBSTACLES]。 */
+    STOP_WATCH_OBSTACLES(
+        toolName = "stop_watch_obstacles",
+        description = "關閉持續偵測前方障礙物",
     ),
 
     IDENTIFY_PERSON(
