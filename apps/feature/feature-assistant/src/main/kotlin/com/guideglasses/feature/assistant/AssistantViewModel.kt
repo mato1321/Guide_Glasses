@@ -573,6 +573,9 @@ class AssistantViewModel @Inject constructor(
         announce(MESSAGE_WATCH_STARTED, AnnouncementPriority.USER_RESPONSE)
         obstacleWatchJob = viewModelScope.launch {
             watchObstacles.watch().collect { announcement -> speak(announcement) }
+            // 使用者叫停是 cancel，不會走到這裡；走到這裡代表串流自己結束了
+            // （相機出錯、模型不可用）。不講的話使用者會以為還在偵測。
+            announce(MESSAGE_WATCH_INTERRUPTED, AnnouncementPriority.USER_RESPONSE)
         }
     }
 
@@ -1044,6 +1047,7 @@ class AssistantViewModel @Inject constructor(
         const val MESSAGE_OBSTACLE_UNAVAILABLE = "障礙物偵測目前不可用，缺少模型檔"
         const val MESSAGE_WATCH_STARTED = "開始持續偵測前方，有危險我會提醒你"
         const val MESSAGE_WATCH_STOPPED = "已停止持續偵測前方"
+        const val MESSAGE_WATCH_INTERRUPTED = "持續偵測前方已中斷，要再開請再說一次持續偵測前方"
 
         const val MESSAGE_BUS_PLANNING = "正在查詢公車路線"
         const val MESSAGE_BUS_CONFIRMING = "正在核對車號"

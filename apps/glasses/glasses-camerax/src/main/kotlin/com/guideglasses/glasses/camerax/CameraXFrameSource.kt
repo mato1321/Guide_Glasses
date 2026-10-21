@@ -79,7 +79,11 @@ class CameraXFrameSource(
         val bindResult = runCatching {
             // bindToLifecycle 必須在主執行緒
             withMainThread {
-                provider.unbindAll()
+                // 不要 unbindAll()：那會把其他 Flow 的串流一起拆掉，而且對方不會收到
+                // 任何通知 —— 實機上「持續偵測前方」開著時問一次「前面有什麼」，
+                // 偵測就再也收不到畫面、從此不出聲。每條 Flow 都有自己的
+                // LifecycleOwner，CameraX 會讓最新啟動的那個暫時接手相機，
+                // 它結束後自動把相機還給前一個，所以單張拍完持續偵測會自己接回去。
                 provider.bindToLifecycle(owner, cameraSelector, analysis)
                 owner.start()
             }
