@@ -26,13 +26,13 @@ tell them what is ahead, who is in front of them, what a sign says, and how to c
 
 ## Highlights
 
-- **Fully voice-controlled, no buttons.** 18 spoken commands, no wake word. Say *"我要說話"* (or tap the touchpad once) to ask anything in free speech.
+- **Fully voice-controlled, no buttons.** 20 spoken commands, no wake word. Say *"我要說話"* (or tap the touchpad once) to ask anything in free speech.
 - **Safety features work offline.** Obstacle detection (YOLOv8), face recognition, text reading (OCR), translation, speech recognition and speech synthesis all run on the glasses.
 - **A complete bus trip, end to end.** Plan the fastest bus → walk to the stop with turn-by-turn voice guidance → point the glasses at the arriving bus to confirm its route number.
 - **The phone is the GPS.** The glasses have no GPS. When they are on the phone's hotspot they ask the phone directly; otherwise they fetch the location the phone uploaded to the backend.
 - **A natural-language assistant.** An LLM understands requests such as *"帶我去中正紀念堂"* ("take me to Chiang Kai-shek Memorial Hall"), corrects speech-recognition typos in Taiwanese place names, and asks the user to repeat anything it cannot make out.
 - **Built for real devices.** Announcements are always at maximum volume and are restored if someone turns them down; the backend URL can be changed at runtime, so a restarted Cloudflare tunnel needs no rebuild.
-- **Privacy and security by default.** Face embeddings stay on the glasses, encrypted with AES-GCM keys held in the Android Keystore. The backend rejects every request without an API key (fail-closed). Keys, face photos and location data are kept out of the repository.
+- **Privacy and security by default.** Face embeddings stay on the glasses, encrypted with AES-GCM keys held in the Android Keystore. The backend rejects every request without an API key (fail-closed). Keys, face photos and location data are kept out of the repository. When the networked editions ask the LLM, the conversation record goes with the request and may include recognized names and text that was read aloud; see Known Limitations.
 
 ## What It Can Do
 
@@ -557,6 +557,7 @@ To measure voice-command detection rates on the glasses, use `apps/tools/test_co
 - Hazard warnings of the same level cannot interrupt each other, so they queue. Indoors, with the camera facing a person, continuous watching falsely reports "就在眼前，行人" ("person right in front") about every 3 s; warnings pile up, push other replies back, and keep playing for a while after watching is turned off.
 - Web search only returns snippets, so details like opening hours are sometimes found and sometimes not. The AWS edition has no web search (`ddgs` does not fit under Lambda's size limit); weather, news and memory still work.
 - The assistant's long-term memory is stored in plain text (`backend/data/assistant_memory.json`; DynamoDB on AWS) and is sent to OpenAI with every LLM request; web-search keywords go to DuckDuckGo. The Cloudflare and AWS editions keep separate memories.
+- In the networked editions, the conversation record lives only in the glasses app's memory (the latest 20 entries, gone when the app closes). It is not written to a file and the backend does not keep it, but the whole record goes through the backend to OpenAI with every LLM request. It holds the features used and what was announced, including names recognized by "這是誰" and text read by "唸給我聽" (up to 200 characters), which is how "who was that just now?" can be answered. Face recognition and text reading still run offline on the glasses, and photos and face embeddings are not sent; if no LLM question follows, nothing goes out. The offline edition has no LLM, so this does not apply to it.
 - The system resets the background restriction after every install and reboot, and it currently takes adb to set it again; a product would need Device Owner or MDM provisioning.
 - When the backend is unreachable, the app always says "目前沒有網路" ("no network") and does not log the real cause.
 - Cloudflare edition: a quick tunnel's URL changes on every restart (a fixed URL needs a domain and a named tunnel), and the home PC must stay on.
