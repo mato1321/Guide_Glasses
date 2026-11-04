@@ -331,4 +331,22 @@ class NavigateWalkingUseCaseTest {
             assertThat(announcement.priority).isEqualTo(AnnouncementPriority.NAVIGATION)
         }
     }
+    @Test
+    fun `轉彎指示被危險警示打斷後會續播`() = runTest {
+        val origin = coordinate(25.0, 121.0)
+        val turn = coordinate(25.0005, 121.0)
+        val steps = listOf(NavigationStep("往西走天橋", origin, 0), NavigationStep("右轉進入中山北路", turn, 30))
+
+        val locationProvider = FakeLocationProvider(points = listOf(origin, turn))
+        val gateway = FakeWalkingRouteGateway(result = AppResult.Success(steps))
+
+        val announcements = NavigateWalkingUseCase(locationProvider, gateway)
+            .navigate(destination = turn)
+            .toList()
+
+        val stepTexts = steps.map { NavigateWalkingUseCase.spokenInstruction(it) }
+        val stepAnnouncements = announcements.filter { it.text in stepTexts }
+        assertThat(stepAnnouncements.map { it.text }).containsExactlyElementsIn(stepTexts).inOrder()
+        stepAnnouncements.forEach { assertThat(it.resumable).isTrue() }
+    }
 }

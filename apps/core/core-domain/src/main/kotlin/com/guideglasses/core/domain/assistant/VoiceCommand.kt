@@ -45,6 +45,7 @@ object VoiceCommand {
         "前面有什麼" to AssistantIntent.DETECT_OBSTACLES,
         "持續偵測前方" to AssistantIntent.WATCH_OBSTACLES,
         "關閉持續偵測" to AssistantIntent.STOP_WATCH_OBSTACLES,
+        "停止導航" to AssistantIntent.STOP_NAVIGATION,
         "這個人是誰" to AssistantIntent.IDENTIFY_PERSON,
         "這是誰" to AssistantIntent.IDENTIFY_PERSON,
         "上面寫什麼" to AssistantIntent.READ_TEXT,

@@ -58,8 +58,8 @@ class IntentRouter(
             )
         }
 
+        // 本地比對到的指令不寫進對話紀錄，理由見下面 LLM 那段。
         localMatcher.match(utterance)?.let { intent ->
-            history.record(ConversationHistory.Turn(ConversationHistory.Turn.Role.USER, utterance))
             return RoutedIntent(
                 intent = intent,
                 arguments = localArguments(intent, utterance),
@@ -67,23 +67,21 @@ class IntentRouter(
             )
         }
 
-        history.record(ConversationHistory.Turn(ConversationHistory.Turn.Role.USER, utterance))
-
+        val userTurn = ConversationHistory.Turn(ConversationHistory.Turn.Role.USER, utterance)
         val result = llmGateway.route(
             utterance = utterance,
-            history = history.snapshot(),
+            history = history.snapshot() + userTurn,
             tools = AssistantIntent.callableTools,
         )
 
         return when (result) {
             is AppResult.Success -> result.data.also { routed ->
-                routed.spokenReply?.let {
-                    history.record(
-                        ConversationHistory.Turn(
-                            ConversationHistory.Turn.Role.ASSISTANT,
-                            it,
-                        ),
-                    )
+                // 對話紀錄只留「一問一答」的閒聊。已經執行的指令（本地比對到的、LLM 呼叫工具的）
+                // 不記：紀錄裡只會有使用者那句、沒有結果，LLM 會以為還沒處理 —— 實機上說完
+                // 「我想去台北一零一」，之後的「聽指導航」被當成又要導航（DEVICE_FINDINGS §23.7）。
+                routed.spokenReply?.let { reply ->
+                    history.record(userTurn)
+                    history.record(ConversationHistory.Turn(ConversationHistory.Turn.Role.ASSISTANT, reply))
                 }
             }
 

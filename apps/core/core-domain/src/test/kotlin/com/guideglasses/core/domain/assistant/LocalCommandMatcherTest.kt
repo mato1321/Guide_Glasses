@@ -66,6 +66,14 @@ class LocalCommandMatcherTest {
     }
 
     @Test
+    fun `停止導航的各種說法，包括辨識常聽錯的聽指導航`() {
+        listOf("停止導航", "結束導航", "取消導航", "不要導航了", "聽指導航")
+            .forEach { assertThat(matcher.match(it)).isEqualTo(AssistantIntent.STOP_NAVIGATION) }
+        // 一般的停止還是停止播報。
+        assertThat(matcher.match("停止")).isEqualTo(AssistantIntent.STOP)
+    }
+
+    @Test
     fun `重複播報的各種說法`() {
         listOf("再說一次", "重複", "剛剛說什麼", "沒聽清楚")
             .forEach { utterance ->

@@ -43,6 +43,7 @@ Just speak. No wake word is needed.
 | Stop everything (including navigation; continuous watching has its own off command) | 停止播報 / 不要說了 | "Stop" | No |
 | Detect obstacles once | 前面有什麼 | "What's ahead?" | No |
 | Keep watching ahead (on / off) | 持續偵測前方 / 關閉持續偵測 | "Keep watching ahead" / "Stop watching" | No |
+| Stop navigation (continuous watching keeps running) | 停止導航 | "Stop navigation" | No |
 | Recognize a person | 這是誰 / 這個人是誰 / 前面有沒有人 | "Who is this?" | No |
 | Read text / signs | 上面寫什麼 / 唸給我聽 / 這是哪裡 / 下一段 | "What does it say?" | No |
 | Translate the text just read | 翻成英文 | "Translate to English" | No (language pack downloaded once) |
@@ -70,7 +71,7 @@ After *"我要說話"* and the beep, you can also say:
 2. The glasses announce which bus to take, where to board, and when the next one arrives.
 3. Turn-by-turn **walking navigation to the bus stop starts automatically**.
 4. When a bus arrives, face its front and say *"確認公車"*. The glasses read the route number on the LED panel and tell you whether it matches.
-5. Say *"停止播報"* to end navigation.
+5. Say *"停止導航"* to end navigation ("停止播報" also works). Continuous watching can stay on during navigation.
 
 ## System Architecture
 
@@ -181,7 +182,7 @@ sequenceDiagram
   G->>B: photo for recognition (CF 8.5 s / AWS 9.8 s)
   B->>X: CF: YOLO crops the panel → Vision / AWS: whole photo → Vision
   G-->>U: "number matches" or "this is not bus 300"
-  U->>G: 「停止播報」→ navigation stops
+  U->>G: 「停止導航」→ navigation stops
 ```
 
 | Part | Responsibilities | Tech |
@@ -546,6 +547,7 @@ To measure voice-command detection rates on the glasses, use `apps/tools/test_co
 - "我要搭公車去○○" contains "搭公車", so the local matcher catches it and plans a trip to the build-time preset destination, ignoring ○○. Say "帶我去○○" to name a destination.
 - From "我要說話" until the sentence is recognized (usually 3–10 s), every announcement is muted and not replayed afterwards, **hazard warnings included**, so the recognizer hears only the user. While listening, the only fixed commands accepted are "停止播報", "不要說了" and "關閉持續偵測".
 - Keyword spotting stays on while the glasses speak (so "stop" always works), which means the glasses hear their own voice, and an announcement that contains a full command phrase can trigger that command again. This currently affects "正在測試相機", "正在同步人臉", "請先說「查公車路線」", "上車前可以說「確認公車」" and the fallback "你可以說「唸給我聽」、「這是誰」、「翻成英文」"; the continuous-watch announcements were reworded to avoid command phrases.
+- Hazard warnings of the same level cannot interrupt each other, so they queue. Indoors, with the camera facing a person, continuous watching falsely reports "就在眼前，行人" ("person right in front") about every 3 s; warnings pile up, push other replies back, and keep playing for a while after watching is turned off.
 - The system resets the background restriction after every install and reboot, and it currently takes adb to set it again; a product would need Device Owner or MDM provisioning.
 - When the backend is unreachable, the app always says "目前沒有網路" ("no network") and does not log the real cause.
 - Cloudflare edition: a quick tunnel's URL changes on every restart (a fixed URL needs a domain and a named tunnel), and the home PC must stay on.

@@ -188,12 +188,40 @@ class IntentRouterTest {
     }
 
     @Test
-    fun `本地命中的指令也會被記入歷史`() = runTest {
+    fun `本地命中的指令不會記入歷史`() = runTest {
         val history = ConversationHistory()
         val subject = router(history = history)
 
         subject.route("這是誰")
 
-        assertThat(history.snapshot().map { it.content }).contains("這是誰")
+        assertThat(history.snapshot()).isEmpty()
+    }
+
+    @Test
+    fun `LLM 呼叫工具的那句不會記入歷史，下一句不會被當成還沒處理`() = runTest {
+        val gateway = FakeLlmGateway(
+            response = AppResult.Success(
+                RoutedIntent(
+                    AssistantIntent.NAVIGATE,
+                    arguments = mapOf("destination" to "台北一零一"),
+                    source = RoutedIntent.Source.LLM,
+                ),
+            ),
+        )
+        val subject = router(gateway)
+
+        subject.route("我想去台北一零一")
+        subject.route("聽指導")
+
+        assertThat(gateway.lastHistory.map { it.content }).containsExactly("聽指導")
+    }
+
+    @Test
+    fun `送給 LLM 的紀錄包含這一句`() = runTest {
+        val gateway = FakeLlmGateway()
+
+        router(gateway).route("今天天氣如何")
+
+        assertThat(gateway.lastHistory.map { it.content }).containsExactly("今天天氣如何")
     }
 }

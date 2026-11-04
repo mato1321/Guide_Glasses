@@ -42,6 +42,17 @@ enum class AssistantIntent(
         description = "關閉持續偵測前方障礙物",
     ),
 
+    /**
+     * 停止步行導航，持續偵測照樣開著。
+     *
+     * 以前只能說「停止播報」（會連播報一起停）；說「停止導航」辨識成「聽指導航」，
+     * LLM 沒有這個工具可選，看到「導航」又去查了一次公車（DEVICE_FINDINGS §23.7）。
+     */
+    STOP_NAVIGATION(
+        toolName = "stop_navigation",
+        description = "停止或結束目前的步行導航（不會重新查公車，持續偵測前方不受影響）",
+    ),
+
     IDENTIFY_PERSON(
         toolName = "identify_person",
         description = "辨識使用者前方的人是誰",

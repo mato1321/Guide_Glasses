@@ -80,7 +80,7 @@ class NavigateWalkingUseCase(
         }
 
         // 第一步就在起點附近（Google 路線規劃的第一段指示），不用等位置更新才講。
-        emit(Announcement(spokenInstruction(steps.first()), AnnouncementPriority.NAVIGATION, dedupeKey = "nav-step-0"))
+        emit(stepAnnouncement(steps.first(), index = 0))
 
         // 真正的終點：優先用呼叫端給的座標，其次是最後一步的終點。
         // 以前少了「走到終點」這一段：只有一步的路線，第一句講完就立刻說已抵達
@@ -140,7 +140,7 @@ class NavigateWalkingUseCase(
                 emit(Announcement(MESSAGE_LOCATION_LOST, AnnouncementPriority.NAVIGATION))
                 return@flow
             }
-            emit(Announcement(spokenInstruction(steps[index]), AnnouncementPriority.NAVIGATION, dedupeKey = "nav-step-$index"))
+            emit(stepAnnouncement(steps[index], index))
         }
 
         if (!reach(arrivalPoint)) {
@@ -151,6 +151,17 @@ class NavigateWalkingUseCase(
     }
 
     /** 從 [origin] 走到 [current] 的方向，跟該走的方向差太多就是走反了。 */
+    /**
+     * 轉彎指示可以續播：被危險警示（[AnnouncementPriority.CRITICAL]）打斷的話，
+     * 警示講完會接著重講這一句 —— 導航和持續偵測同時開時，才不會漏掉一個轉彎。
+     */
+    private fun stepAnnouncement(step: NavigationStep, index: Int) = Announcement(
+        spokenInstruction(step),
+        AnnouncementPriority.NAVIGATION,
+        dedupeKey = "nav-step-$index",
+        resumable = true,
+    )
+
     private fun isWrongWay(origin: Coordinate, current: Coordinate, target: Coordinate): Boolean {
         val walked = Geo.bearingDegrees(origin, current)
         val expected = Geo.bearingDegrees(origin, target)

@@ -426,6 +426,8 @@ class AssistantViewModel @Inject constructor(
 
             AssistantIntent.STOP_WATCH_OBSTACLES -> stopObstacleWatch()
 
+            AssistantIntent.STOP_NAVIGATION -> stopWalkingNavigation()
+
             AssistantIntent.PLAN_BUS_ROUTE -> planBusRoute()
 
             AssistantIntent.CONFIRM_BUS -> confirmBusAhead()
@@ -611,6 +613,23 @@ class AssistantViewModel @Inject constructor(
         obstacleWatchJob?.cancel()
         obstacleWatchJob = null
         announce(MESSAGE_WATCH_STOPPED, AnnouncementPriority.USER_RESPONSE)
+    }
+
+    /**
+     * 「停止導航」：只停步行導航，持續偵測照樣開著 —— 兩者可以同時用，各自關。
+     * 「停止播報」則是連播報一起停（見 [onStopRequested]）。
+     */
+    private fun stopWalkingNavigation() {
+        if (walkingNavJob?.isActive != true) {
+            announce(MESSAGE_NAV_NOT_ON, AnnouncementPriority.USER_RESPONSE)
+            return
+        }
+
+        walkingNavJob?.cancel()
+        walkingNavJob = null
+        // 還沒講的轉彎指示也一起清掉，不然停了導航還會聽到「前方右轉」。
+        announcementManager.clearAtOrBelow(AnnouncementPriority.NAVIGATION)
+        announce(MESSAGE_NAV_STOPPED, AnnouncementPriority.USER_RESPONSE)
     }
 
     // ===== 公車 =====
@@ -1018,10 +1037,11 @@ class AssistantViewModel @Inject constructor(
     private companion object {
         const val TAG = "Assistant"
 
-        /** 聆聽中說了也會執行的指令（停止播報、不要說了、關閉持續偵測），見 [onVoiceCommand]。 */
+        /** 聆聽中說了也會執行的指令（停止播報、不要說了、關閉持續偵測、停止導航），見 [onVoiceCommand]。 */
         val INTENTS_WHILE_LISTENING = setOf(
             AssistantIntent.STOP,
             AssistantIntent.STOP_WATCH_OBSTACLES,
+            AssistantIntent.STOP_NAVIGATION,
         )
 
         /** 這是常駐 App，記錄不設上限的話跑一整天會把記憶體吃光。 */
@@ -1093,6 +1113,10 @@ class AssistantViewModel @Inject constructor(
         const val MESSAGE_WATCH_INTERRUPTED = "注意前方的功能中斷了，需要的話請重新開啟"
         const val MESSAGE_WATCH_ALREADY_ON = "已經在注意前方了"
         const val MESSAGE_WATCH_NOT_ON = "目前沒有在注意前方"
+
+        // 同樣不說「停止導航」—— 眼鏡會聽到自己的播報又觸發一次。
+        const val MESSAGE_NAV_STOPPED = "好，導航結束"
+        const val MESSAGE_NAV_NOT_ON = "目前沒有在導航"
 
         const val MESSAGE_BUS_PLANNING = "正在查詢公車路線"
         const val MESSAGE_BUS_CONFIRMING = "正在核對車號"

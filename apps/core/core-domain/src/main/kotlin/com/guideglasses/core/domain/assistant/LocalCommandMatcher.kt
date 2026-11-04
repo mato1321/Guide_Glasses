@@ -88,6 +88,13 @@ class LocalCommandMatcher {
                 "結束持續偵測", "不要持續偵測", "stopwatching",
             ),
 
+            // 理由同上：「停止導航」「取消導航」含有 STOP 的片語。「聽指導航」是眼鏡的離線
+            // 辨識把「停止」聽錯的實際結果（2026-10-21），比對不到就會送給 LLM 又查一次公車。
+            AssistantIntent.STOP_NAVIGATION to listOf(
+                "停止導航", "結束導航", "取消導航", "關閉導航", "關掉導航", "不要導航",
+                "聽指導航", "stopnavigation",
+            ),
+
             AssistantIntent.STOP to listOf(
                 "停止", "停下", "別說了", "不要說了", "安靜", "閉嘴", "取消",
                 "stop", "quiet",
