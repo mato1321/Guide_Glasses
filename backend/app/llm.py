@@ -20,6 +20,7 @@ pydantic model **欄位名稱必須跟 Kotlin 那邊的 `@Serializable` data cla
 from __future__ import annotations
 
 import json
+import re
 import time
 from datetime import datetime
 
@@ -38,6 +39,13 @@ TOTAL_TIMEOUT_SECONDS = 16.0
 MIN_CALL_SECONDS = 1.5
 
 MESSAGE_TOO_SLOW = "查太久了，請再問我一次"
+
+# 使用者在問他剛才說了什麼，見 `_without_recall_questions`。
+RECALL_QUESTION = re.compile(r"上一個問題|上一句|剛剛問|剛才問")
+# 整句就是在問上一句話。這是事實不是判斷，後端直接回答：交給模型實測會隨機答成更早的句子。
+# 要整句符合：「上一個問題的答案是什麼」這種還是交給模型。
+LAST_QUESTION = re.compile(r"我?的?上一(個問題|句話?)(是|問了?|說了?)?(什麼|甚麼|啥)?[嗎呢？?。]*")
+MESSAGE_NO_LAST_QUESTION = "你還沒有問過問題"
 
 WEEKDAYS = "一二三四五六日"
 
@@ -98,9 +106,13 @@ SYSTEM_PROMPT = """\
   「聽指導航」就是「停止導航」→ stop_navigation）。
   真的猜不出要做什麼（例如「天字說話」「嗯那個」），才請使用者再說一次，**不要呼叫任何工具**。
 - 使用者要停止、結束、取消導航時，呼叫 stop_navigation，**絕對不要**再呼叫 navigate_to 或 plan_bus_route。
-- 每一句都只根據**這一句本身**決定要不要呼叫工具。對話紀錄只拿來理解省略或代名詞
-  （例如「那第二個呢」），**不要**因為前面提過公車、導航或其他功能，就再呼叫一次——
-  前面的請求系統都已經處理完了，只是紀錄裡沒有寫出結果。
+- 每一句都只根據**這一句本身**決定要不要呼叫工具。對話紀錄裡每個功能都已經做完了，
+  後面接的就是當時播報的結果，**不要**因為前面提過公車、導航或其他功能，就再呼叫一次。
+- 對話紀錄是使用者剛才用過的所有功能與結果，要拿來回答「我上一個問題是什麼」「剛剛那個人是誰」
+  「剛才那張紙寫什麼」這類問過去的話，直接照紀錄回答，不要重新拍照或查詢。
+  「上一個問題」就是使用者的上一句話，不管那句是問句還是指令（「翻成英文」也算），
+  照「現在的狀況」裡的上一句話原文唸，不要改寫，也不要往前找別的問句。
+  沒有「剛剛」「上一個」這類字的「前面有什麼」「這是誰」都是問現在，一律重新呼叫工具，不要拿舊結果回答或反問。
 
 # 容易搞混的兩個工具：navigate_to 與 plan_bus_route
 這兩個都跟公車/路線有關，差別是**使用者有沒有明確講出要去哪裡**：
@@ -136,6 +148,11 @@ SYSTEM_PROMPT = """\
   網頁結果沒有日期，看不出是不是最新的就說「網路上的資料寫」，不要講得很肯定。
 
 # 安全底線（最重要）
+- 對話紀錄裡的偵測、認人結果都是**當時**的，周圍隨時在變，使用者也可能走動了。
+  問到周圍的東西或人（在哪、還在嗎、有沒有、多遠），只要沒有明講「剛剛」「剛才」，
+  **一律重新呼叫 detect_obstacles 或 identify_person**，絕對不能用紀錄回答。
+  更不能憑空說「已經不在了」「已經走了」——沒有重新偵測，你根本不知道。
+  使用者明講「剛剛」才照紀錄回答，而且要說這是剛才的結果。
 - 你看不到使用者眼前的畫面，也不知道路況。絕對不要說「可以過馬路了」「前面安全」這類話。
   使用者問能不能過馬路，提醒他聽周圍的車聲、用導盲杖或請身旁的人協助。
 - 醫療、用藥問題只給一般性資訊，並建議問醫師或藥師。
@@ -156,6 +173,9 @@ SYSTEM_PROMPT = """\
 - 「謝謝」「你在嗎」→ 一般對話，簡短回應，不呼叫工具
 - 「天字說話」「嗯那個」→ 聽不懂，請使用者再說一次，不呼叫工具
 - 「前面有死麼」「前面有<unk>」→ 辨識錯字，其實是「前面有什麼」，呼叫 detect_obstacles
+- 「機車在哪邊」「機車還在嗎」「可以往前走嗎」→ 問現在的狀況，呼叫 detect_obstacles，不能用紀錄回答
+- 「他還在我前面嗎」→ 問現在的狀況，呼叫 identify_person
+- 「剛剛機車在哪邊」→ 明講剛剛，照紀錄回答「剛才在右前方」，不呼叫工具
 - 「停止導航」「結束導航」「聽指導航」→ 呼叫 stop_navigation，不要重新查路線
 """
 
@@ -191,9 +211,15 @@ def _known_facts() -> list[str]:
         return []
 
 
-def _situation() -> str:
+def _last_said(history: list[HistoryTurn]) -> str | None:
+    said = [turn.content for turn in history if turn.role == "user"]
+    return said[-1] if said else None
+
+
+def _situation(history: list[HistoryTurn] = ()) -> str:
     """每句話都重新組：時間與記憶永遠是最新的。時間放這裡，問幾點就不必多查一輪。"""
     facts = _known_facts()
+    last_said = _last_said(history)
     lines = [
         "",
         "# 現在的狀況",
@@ -201,17 +227,44 @@ def _situation() -> str:
         "你記得的使用者資訊：",
         *([f"- {fact}" for fact in facts] or ["（目前還沒有記住任何事）"]),
     ]
+    # 紀錄長的時候模型常數錯「上一句」，直接告訴它。
+    if last_said:
+        lines.append(f"使用者的上一句話（原文）：「{last_said}」")
     if not assistant_tools.search_available():
         lines.append("你現在不能搜尋網頁（新聞還可以查），新聞以外要上網查的問題就老實說目前查不到。")
     return "\n".join(lines)
 
 
-def _build_messages(req: RouteRequest) -> list[dict]:
-    messages = [{"role": "system", "content": SYSTEM_PROMPT + _situation()}]
+def _without_recall_questions(history: list[HistoryTurn]) -> list[HistoryTurn]:
+    """
+    拿掉「我上一個問題是什麼」這類問答（連同它的回答）。
+
+    留著的話，同一句再問一次時模型會照抄上次的答案，實機上問完「唸給我聽」回答的還是更早的
+    「前面有什麼」，提示詞怎麼寫都擋不住。這些問答本身也不是使用者要回想的內容。
+    """
+    kept = []
+    skip_answer = False
+    for turn in history:
+        if turn.role == "user":
+            skip_answer = bool(RECALL_QUESTION.search(turn.content))
+            if not skip_answer:
+                kept.append(turn)
+        elif not skip_answer:
+            kept.append(turn)
+    return kept
+
+
+def _past_turns(req: RouteRequest) -> list[HistoryTurn]:
     history = list(req.history)
     # App 送來的紀錄最後一筆就是這一句，不去掉 LLM 會看到同一句話兩次。
     if history and history[-1].role == "user" and history[-1].content == req.utterance:
         history.pop()
+    return _without_recall_questions(history)
+
+
+def _build_messages(req: RouteRequest) -> list[dict]:
+    history = _past_turns(req)
+    messages = [{"role": "system", "content": SYSTEM_PROMPT + _situation(history)}]
     for turn in history:
         role = turn.role if turn.role in ("user", "assistant") else "user"
         messages.append({"role": role, "content": turn.content})
@@ -255,6 +308,10 @@ def _assistant_turn(message) -> dict:
 def route_utterance(req: RouteRequest) -> RouteResponse:
     if not config.OPENAI_API_KEY:
         raise NotConfiguredError("OPENAI_API_KEY 尚未設定")
+
+    if LAST_QUESTION.fullmatch(req.utterance.strip()):
+        last_said = _last_said(_past_turns(req))
+        return RouteResponse(reply=f"你上一個問題是「{last_said}」" if last_said else MESSAGE_NO_LAST_QUESTION)
 
     client = _make_client()
     messages = _build_messages(req)

@@ -94,6 +94,9 @@ class AssistantViewModel @Inject constructor(
      */
     private var obstacleWatchJob: Job? = null
 
+    /** 使用者剛下的指令，等結果播出來時一起記進對話紀錄，見 [rememberResult]。 */
+    private var pendingCommand: String? = null
+
     /**
      * 即時步行導航的 job。
      *
@@ -286,6 +289,7 @@ class AssistantViewModel @Inject constructor(
         }
 
         Log.i(TAG, "語音指令：「$keyword」→ $intent")
+        pendingCommand = keyword
         ackTone.play()
         appendLog("🎤 $keyword")
 
@@ -359,6 +363,7 @@ class AssistantViewModel @Inject constructor(
     }
 
     private suspend fun handleUtterance(utterance: String) {
+        pendingCommand = null
         // 本地指令馬上就回來；要問 LLM、查天氣或上網時可能要好幾秒，一片安靜的話，
         // 看不到畫面的使用者分不出是在查還是當機了。
         val waitingCue = viewModelScope.launch {
@@ -371,6 +376,8 @@ class AssistantViewModel @Inject constructor(
             waitingCue.cancel()
         }
         _state.update { it.copy(phase = Phase.IDLE, routedFrom = routed.source) }
+        // 閒聊的回答 IntentRouter 已經記了。
+        if (routed.intent != AssistantIntent.CHAT) pendingCommand = utterance
         dispatch(routed)
     }
 
@@ -970,7 +977,25 @@ class AssistantViewModel @Inject constructor(
      * 使用者看到的是一片空白，以為記錄壞了。
      * 統一入口之後，新增功能不必記得「也要寫一筆記錄」。
      */
+    /**
+     * 指令的結果播出來時，跟使用者說的話一起記進對話紀錄。
+     *
+     * 這樣「我上一個問題是什麼」「剛剛那個人是誰」才答得出來。危險警示和導航提示
+     * （CRITICAL、NAVIGATION）不是回答使用者的話，「正在看前面」只是過程，都不記，
+     * 不然紀錄很快就被洗掉。
+     */
+    private fun rememberResult(announcement: Announcement) {
+        val command = pendingCommand ?: return
+        val isAnswer = announcement.priority == AnnouncementPriority.USER_RESPONSE ||
+            announcement.priority == AnnouncementPriority.AMBIENT
+        if (!isAnswer || announcement.text in PROGRESS_MESSAGES) return
+
+        pendingCommand = null
+        intentRouter.recordExchange(command, announcement.text.take(MAX_RECORDED_RESULT_CHARS))
+    }
+
     private fun speak(announcement: Announcement) {
+        rememberResult(announcement)
         appendLog("🔊 ${announcement.text}")
         announcementManager.announce(announcement)
     }
@@ -1128,6 +1153,22 @@ class AssistantViewModel @Inject constructor(
         /** 等回覆等多久才先說一句。一般問答大約兩秒內就回來，不必每句都講。 */
         const val WAITING_CUE_DELAY_MILLIS = 2_500L
         const val MESSAGE_WAITING = "等我一下"
+
+        /** 長文只記開頭：對話紀錄每句都要送給 LLM，夠回答「剛才那張紙寫什麼」就好。 */
+        const val MAX_RECORDED_RESULT_CHARS = 200
+
+        /** 功能跑到一半的提示，不是結果，不記進對話紀錄。 */
+        val PROGRESS_MESSAGES = setOf(
+            MESSAGE_WAITING,
+            MESSAGE_SCANNING_AHEAD,
+            MESSAGE_READING_CAPTURING,
+            MESSAGE_CAMERA_TESTING,
+            MESSAGE_REGISTER_CONSENT,
+            MESSAGE_SYNC_STARTED,
+            MESSAGE_PREPARING_TRANSLATION,
+            MESSAGE_BUS_PLANNING,
+            MESSAGE_BUS_CONFIRMING,
+        )
 
         // 同樣不說「停止導航」—— 眼鏡會聽到自己的播報又觸發一次。
         const val MESSAGE_NAV_STOPPED = "好，導航結束"

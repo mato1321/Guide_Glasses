@@ -37,8 +37,8 @@ class ConversationHistory(
 
     companion object {
         /**
-         * 這裡只有閒聊的一問一答（指令不記，見 [IntentRouter]），20 則＝最近十輪，
-         * 夠「那它會影響台中嗎」這種接著問。保留太多只會增加 token 成本與延遲。
+         * 閒聊和每個功能的結果都是一問一答（見 [IntentRouter.recordExchange]），20 則＝最近十輪，
+         * 夠「那它會影響台中嗎」「剛剛那個人是誰」這種接著問。保留太多只會增加 token 成本與延遲。
          */
         const val DEFAULT_MAX_TURNS: Int = 20
     }

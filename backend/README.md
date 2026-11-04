@@ -161,7 +161,7 @@ curl -H "X-Api-Key: <金鑰>" "http://127.0.0.1:8000/current-location"
 | `web_search` | DuckDuckGo（`ddgs`） | 不用 | 沒有，打包大小放不下 |
 | `remember_fact`、`forget_fact` | `data/assistant_memory.json`，AWS 版存 DynamoDB | 不用 | 有 |
 
-- **短期記憶**是 App 的 `ConversationHistory`（最近 20 則閒聊），每次隨 `/route` 送來，後端不留對話。
+- **短期記憶**是 App 的 `ConversationHistory`（最近 20 則：閒聊和每個功能的結果，都是一問一答），每次隨 `/route` 送來，後端不留對話。
 - **現在時間**直接寫進提示詞，問幾點不必多查一輪。
 - **一句話最多查 3 輪、總共 16 秒**，超過就回一句話，見 `llm.py` 開頭的常數。App 的讀取逾時是 25 秒，超過 2.5 秒會先說「等我一下」。
 - **查過網路之後**，這一句就不能再呼叫眼鏡的工具或寫入記憶：網頁內容誰都能寫，不能讓它指揮眼鏡。

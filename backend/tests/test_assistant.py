@@ -385,6 +385,83 @@ def test_系統提示詞有現在時間與長期記憶(monkeypatch, memory):
     assert "台灣時間" in system
 
 
+def test_系統提示詞直接講上一句話_不是這一句(monkeypatch, memory):
+    client = FakeOpenAI(says("好"))
+    history = [
+        llm.HistoryTurn(role="user", content="這是誰"),
+        llm.HistoryTurn(role="assistant", content="我不認識"),
+        llm.HistoryTurn(role="user", content="我前面這個人是誰"),
+        llm.HistoryTurn(role="assistant", content="可能是林勇毅"),
+        llm.HistoryTurn(role="user", content="他穿什麼衣服"),
+    ]
+
+    route(monkeypatch, client, "他穿什麼衣服", history)
+
+    assert "上一句話（原文）：「我前面這個人是誰」" in client.requests[0]["messages"][0]["content"]
+
+
+@pytest.mark.parametrize("question", ["我上一個問題是什麼", "我上一個問題是甚麼？", "上一個問題", "我上一句說什麼"])
+def test_上一個問題由後端直接回答_不問_LLM(monkeypatch, memory, question):
+    client = FakeOpenAI()
+    history = [
+        llm.HistoryTurn(role="user", content="這是誰"),
+        llm.HistoryTurn(role="assistant", content="可能是林勇毅"),
+        llm.HistoryTurn(role="user", content=question),
+    ]
+
+    result = route(monkeypatch, client, question, history)
+
+    assert result.reply == "你上一個問題是「這是誰」"
+    assert client.requests == []
+
+
+def test_還沒問過問題(monkeypatch, memory):
+    assert route(monkeypatch, FakeOpenAI(), "我上一個問題是什麼").reply == llm.MESSAGE_NO_LAST_QUESTION
+
+
+def test_上一個問題的答案這種還是交給_LLM(monkeypatch, memory):
+    client = FakeOpenAI(says("好"))
+
+    route(monkeypatch, client, "上一個問題的答案是什麼")
+
+    assert len(client.requests) == 1
+
+
+def test_再問一次上一句_用的是最新的那句(monkeypatch, memory):
+    history = [
+        llm.HistoryTurn(role="user", content="前面有什麼"),
+        llm.HistoryTurn(role="assistant", content="前面沒有偵測到障礙物"),
+        llm.HistoryTurn(role="user", content="我上一個問題是什麼"),
+        llm.HistoryTurn(role="assistant", content="你上一個問題是「前面有什麼」"),
+        llm.HistoryTurn(role="user", content="唸給我聽"),
+        llm.HistoryTurn(role="assistant", content="沒有看到文字"),
+        llm.HistoryTurn(role="user", content="我上一個問題是什麼"),
+    ]
+
+    assert route(monkeypatch, FakeOpenAI(), "我上一個問題是什麼", history).reply == "你上一個問題是「唸給我聽」"
+
+
+def test_問過上一句的問答不送給_LLM_免得照抄(monkeypatch, memory):
+    client = FakeOpenAI(says("好"))
+    history = [
+        llm.HistoryTurn(role="user", content="前面有什麼"),
+        llm.HistoryTurn(role="assistant", content="前面沒有偵測到障礙物"),
+        llm.HistoryTurn(role="user", content="我上一個問題是什麼"),
+        llm.HistoryTurn(role="assistant", content="前面有什麼"),
+        llm.HistoryTurn(role="user", content="唸給我聽"),
+        llm.HistoryTurn(role="assistant", content="沒有看到文字"),
+        llm.HistoryTurn(role="user", content="我剛剛問了哪些事"),
+    ]
+
+    route(monkeypatch, client, "我剛剛問了哪些事", history)
+
+    messages = client.requests[0]["messages"]
+    assert "上一句話（原文）：「唸給我聽」" in messages[0]["content"]
+    assert [message["content"] for message in messages[1:]] == [
+        "前面有什麼", "前面沒有偵測到障礙物", "唸給我聽", "沒有看到文字", "我剛剛問了哪些事",
+    ]
+
+
 def test_App_紀錄裡的這一句不重複送(monkeypatch, memory):
     client = FakeOpenAI(says("好"))
     history = [

@@ -58,7 +58,7 @@ class IntentRouter(
             )
         }
 
-        // 本地比對到的指令不寫進對話紀錄，理由見下面 LLM 那段。
+        // 本地比對到的指令這裡先不記，等結果播出來才記，見 [recordExchange]。
         localMatcher.match(utterance)?.let { intent ->
             return RoutedIntent(
                 intent = intent,
@@ -76,9 +76,9 @@ class IntentRouter(
 
         return when (result) {
             is AppResult.Success -> result.data.also { routed ->
-                // 對話紀錄只留「一問一答」的閒聊。已經執行的指令（本地比對到的、LLM 呼叫工具的）
-                // 不記：紀錄裡只會有使用者那句、沒有結果，LLM 會以為還沒處理 —— 實機上說完
-                // 「我想去台北一零一」，之後的「聽指導航」被當成又要導航（DEVICE_FINDINGS §23.7）。
+                // 呼叫工具的這裡不記：紀錄裡只有使用者那句、沒有結果的話，LLM 會以為還沒處理 ——
+                // 實機上說完「我想去台北一零一」，之後的「聽指導航」被當成又要導航
+                // （DEVICE_FINDINGS §23.7）。結果播出來時才一起記，見 [recordExchange]。
                 routed.spokenReply?.let { reply ->
                     history.record(userTurn)
                     history.record(ConversationHistory.Turn(ConversationHistory.Turn.Role.ASSISTANT, reply))
@@ -87,6 +87,18 @@ class IntentRouter(
 
             is AppResult.Failure -> fallbackFor(result.error)
         }
+    }
+
+    /**
+     * 指令的結果播出來了，把這一問一答記進對話紀錄。
+     *
+     * 使用者會問「我上一個問題是什麼」「剛剛那個人是誰」，紀錄裡要有他用過的每個功能。
+     * 一定要指令和結果一起記，只記指令的話 LLM 會以為還沒處理（見 [route]）；
+     * 沒有結果的指令（停止播報）就不記。
+     */
+    fun recordExchange(command: String, result: String) {
+        history.record(ConversationHistory.Turn(ConversationHistory.Turn.Role.USER, command))
+        history.record(ConversationHistory.Turn(ConversationHistory.Turn.Role.ASSISTANT, result))
     }
 
     /**

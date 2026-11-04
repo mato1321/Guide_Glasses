@@ -217,6 +217,22 @@ class IntentRouterTest {
     }
 
     @Test
+    fun `功能的結果播出來之後，下一句的紀錄看得到指令和結果`() = runTest {
+        val gateway = FakeLlmGateway()
+        val subject = router(gateway)
+
+        subject.route("這是誰")
+        subject.recordExchange("這是誰", "正前方，可能是林勇毅")
+        subject.route("我上一個問題是什麼")
+
+        assertThat(gateway.lastHistory.map { it.role to it.content }).containsExactly(
+            ConversationHistory.Turn.Role.USER to "這是誰",
+            ConversationHistory.Turn.Role.ASSISTANT to "正前方，可能是林勇毅",
+            ConversationHistory.Turn.Role.USER to "我上一個問題是什麼",
+        ).inOrder()
+    }
+
+    @Test
     fun `送給 LLM 的紀錄包含這一句`() = runTest {
         val gateway = FakeLlmGateway()
 

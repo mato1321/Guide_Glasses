@@ -58,6 +58,12 @@ class LocalCommandMatcherTest {
     }
 
     @Test
+    fun `辨識把停止聽錯時也是關閉持續偵測，不是開啟`() {
+        listOf("聽自持續偵測", "停滯持續偵測", "停自持續偵測前方")
+            .forEach { assertThat(matcher.match(it)).isEqualTo(AssistantIntent.STOP_WATCH_OBSTACLES) }
+    }
+
+    @Test
     fun `關閉持續偵測不會被當成停止播報`() {
         // 「停止」「取消」是 STOP 的片語；排在 STOP 後面的話，偵測會照樣開著。
         assertThat(matcher.match("停止持續偵測")).isEqualTo(AssistantIntent.STOP_WATCH_OBSTACLES)
