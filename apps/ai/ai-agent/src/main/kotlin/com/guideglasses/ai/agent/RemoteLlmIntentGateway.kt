@@ -128,7 +128,9 @@ class RemoteLlmIntentGateway(
 
         fun defaultClient(): OkHttpClient = OkHttpClient.Builder()
             .connectTimeout(3, TimeUnit.SECONDS)
-            .readTimeout(8, TimeUnit.SECONDS)
+            // 後端可能要先查天氣或上網才回答，一句話的總時限見 backend/app/llm.py，這裡要比它長。
+            // 等太久不會沒有聲音：超過幾秒 App 會先說一句，見 AssistantViewModel.handleUtterance。
+            .readTimeout(25, TimeUnit.SECONDS)
             .writeTimeout(5, TimeUnit.SECONDS)
             .retryOnConnectionFailure(true)
             .build()

@@ -52,7 +52,7 @@ Just speak. No wake word is needed.
 | Readiness check | 出門前檢查 | "Check before going out" | No |
 | Sync registered faces | 同步人臉 | "Sync faces" | Needs the enrollment server |
 | Camera self-test | 測試相機 | "Test camera" | No |
-| Ask anything / name a destination | 我要說話 → *beep* → your request | "I want to talk" | Yes |
+| Ask anything, check weather and news, have the assistant remember things, name a destination | 我要說話 → *beep* → your request | "I want to talk" | Yes |
 
 After *"我要說話"* and the beep, you can also say:
 
@@ -62,6 +62,11 @@ After *"我要說話"* and the beep, you can also say:
 | 準備翻譯 ("prepare translation") | Downloads the English language pack so translation works offline |
 | 再說一次 / 上一段 ("repeat" / "previous") | Repeats the last announcement / goes back one passage |
 | 翻成日文 ("translate to Japanese") | Translates into another language |
+| 今天要帶傘嗎 / 台中明天會下雨嗎 ("need an umbrella?" / "will it rain in Taichung tomorrow?") | Checks the weather, using the phone's location if no place is named |
+| 今天有什麼新聞 / 颱風最新消息 ("today's news" / "latest on the typhoon") | Reads news from the past week and says how old it is |
+| 台北101幾點開門 ("when does Taipei 101 open?") | Searches the web (Cloudflare edition) |
+| 我叫小明 / 我住在板橋 ("my name is…" / "I live in…") | Remembers it long term and repeats it back, so a misheard word can be caught |
+| 你記得我什麼 / 把我住哪忘掉 ("what do you remember?" / "forget where I live") | Says what it remembers / deletes it |
 | 測試感測器 ("test sensors") | Motion-sensor self-test |
 | Any question | A short answer from the LLM |
 
@@ -297,7 +302,9 @@ guide_glasses_project_/
 │   ├── app/                           FastAPI
 │   │   ├── main.py                    API-key check, /route (LLM), /health, /ws (echo only for now)
 │   │   ├── config.py                  Settings (paths resolved relative to backend/)
-│   │   ├── llm.py                     OpenAI intent parsing, place-name correction, system prompt
+│   │   ├── llm.py                     OpenAI intent parsing, place-name correction, system prompt, server-side tool loop
+│   │   ├── assistant_tools.py         Tools finished on the server: weather, news, web search, memory
+│   │   ├── assistant_memory.py        Assistant long-term memory (file on Cloudflare, DynamoDB on AWS)
 │   │   ├── bus_logic.py               Bus plans, ETA, LED-panel YOLO + Cloud Vision
 │   │   ├── navigation_logic.py        Walking routes
 │   │   ├── lambda_handler.py          AWS edition only: Lambda entry point (Mangum)
@@ -548,6 +555,8 @@ To measure voice-command detection rates on the glasses, use `apps/tools/test_co
 - From "我要說話" until the sentence is recognized (usually 3–10 s), every announcement is muted and not replayed afterwards, **hazard warnings included**, so the recognizer hears only the user. While listening, the only fixed commands accepted are "停止播報", "不要說了" and "關閉持續偵測".
 - Keyword spotting stays on while the glasses speak (so "stop" always works), which means the glasses hear their own voice, and an announcement that contains a full command phrase can trigger that command again. This currently affects "正在測試相機", "正在同步人臉", "請先說「查公車路線」", "上車前可以說「確認公車」" and the fallback "你可以說「唸給我聽」、「這是誰」、「翻成英文」"; the continuous-watch announcements were reworded to avoid command phrases.
 - Hazard warnings of the same level cannot interrupt each other, so they queue. Indoors, with the camera facing a person, continuous watching falsely reports "就在眼前，行人" ("person right in front") about every 3 s; warnings pile up, push other replies back, and keep playing for a while after watching is turned off.
+- Web search only returns snippets, so details like opening hours are sometimes found and sometimes not. The AWS edition has no web search (`ddgs` does not fit under Lambda's size limit); weather, news and memory still work.
+- The assistant's long-term memory is stored in plain text (`backend/data/assistant_memory.json`; DynamoDB on AWS) and is sent to OpenAI with every LLM request; web-search keywords go to DuckDuckGo. The Cloudflare and AWS editions keep separate memories.
 - The system resets the background restriction after every install and reboot, and it currently takes adb to set it again; a product would need Device Owner or MDM provisioning.
 - When the backend is unreachable, the app always says "目前沒有網路" ("no network") and does not log the real cause.
 - Cloudflare edition: a quick tunnel's URL changes on every restart (a fixed URL needs a domain and a named tunnel), and the home PC must stay on.

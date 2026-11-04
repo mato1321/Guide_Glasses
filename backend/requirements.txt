@@ -7,6 +7,10 @@ python-multipart==0.0.20
 # LLM 意圖解析（/route，對應 RemoteLlmIntentGateway 協定）
 openai==1.58.1
 
+# 助理上網查資料（DuckDuckGo，免金鑰；新聞走 Google 新聞 RSS，不需要這個）。
+# AWS 版不裝：requirements-lambda.txt 的打包已經 241 MB，上限 250 MB，這個連同相依要約 26 MB。
+ddgs==9.16.1
+
 # 公車路線規劃／到站時間（api/GPS_app.py 整併）
 requests==2.32.3
 

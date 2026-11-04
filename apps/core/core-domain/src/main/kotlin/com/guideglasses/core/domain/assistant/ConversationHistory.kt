@@ -37,9 +37,9 @@ class ConversationHistory(
 
     companion object {
         /**
-         * 導盲場景的對話幾乎都是單輪的指令（「前面有什麼」「這是誰」），
-         * 保留太多輪只會增加 token 成本與延遲，對意圖判斷沒有幫助。
+         * 這裡只有閒聊的一問一答（指令不記，見 [IntentRouter]），20 則＝最近十輪，
+         * 夠「那它會影響台中嗎」這種接著問。保留太多只會增加 token 成本與延遲。
          */
-        const val DEFAULT_MAX_TURNS: Int = 10
+        const val DEFAULT_MAX_TURNS: Int = 20
     }
 }

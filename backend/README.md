@@ -147,6 +147,26 @@ curl -H "X-Api-Key: <金鑰>" "http://127.0.0.1:8000/current-location"
 > 等同已經外洩。填進 `.env` 之前，請先去 Google Cloud Console 與 TDX
 > 會員中心**撤銷重發**，不要沿用舊值。
 
+## 助理的記憶與即時資訊
+
+都在 `/route` 裡完成，App 的協定不變。工具分兩種，由 `llm.route_utterance` 依名字處理：
+
+- App 傳來的工具（偵測前方、導航…）要回到眼鏡上做，LLM 一選就回傳給 App
+- 後端的工具（`assistant_tools.py`）在這裡跑完，把結果交回 LLM 組成一句話
+
+| 工具 | 資料來源 | 要金鑰嗎 | AWS 版 |
+|---|---|---|---|
+| `get_weather` | Open-Meteo，沒講地點用手機位置（座標取到約 1 公里） | 不用 | 有 |
+| `news_search` | Google 新聞 RSS（最近一週，標明幾天前） | 不用 | 有 |
+| `web_search` | DuckDuckGo（`ddgs`） | 不用 | 沒有，打包大小放不下 |
+| `remember_fact`、`forget_fact` | `data/assistant_memory.json`，AWS 版存 DynamoDB | 不用 | 有 |
+
+- **短期記憶**是 App 的 `ConversationHistory`（最近 20 則閒聊），每次隨 `/route` 送來，後端不留對話。
+- **現在時間**直接寫進提示詞，問幾點不必多查一輪。
+- **一句話最多查 3 輪、總共 16 秒**，超過就回一句話，見 `llm.py` 開頭的常數。App 的讀取逾時是 25 秒，超過 2.5 秒會先說「等我一下」。
+- **查過網路之後**，這一句就不能再呼叫眼鏡的工具或寫入記憶：網頁內容誰都能寫，不能讓它指揮眼鏡。
+- 想知道記住了什麼，打開 `data/assistant_memory.json` 就能看或手動修改。
+
 ## 資料夾
 
 ```
@@ -154,12 +174,16 @@ backend/
 ├── app/
 │   ├── main.py           FastAPI app：掛載所有 router + health/route/ws
 │   ├── config.py         金鑰／路徑統一從環境變數讀
+│   ├── llm.py            /route：意圖解析、提示詞、後端工具的查詢流程
+│   ├── assistant_tools.py  助理在後端做完的工具：天氣、新聞、網頁搜尋、記憶
+│   ├── assistant_memory.py 助理的長期記憶（本機存檔案、AWS 存 DynamoDB）
 │   ├── bus_logic.py       公車路線規劃／到站時間／車頭 OCR 的純邏輯
 │   └── routers/
 │       ├── location.py   手機 GPS 座標中繼
 │       ├── bus.py        /bus-plans、/eta、/bus-ocr
 │       └── translate.py  /translate、/latest-text
 ├── credentials/           GCP 服務帳戶金鑰（已排除版控，需自己放）
+├── data/                  助理的長期記憶（使用者個資，已排除版控，第一次記住東西才會出現）
 ├── models/                YOLO 權重 best.pt（已排除版控，需自己放）
 ├── .env.example            複製成 .env 並填值
 ├── requirements.txt

@@ -29,6 +29,8 @@ App 端用 `aws` 版本（眼鏡「導盲眼鏡 AWS」、手機「導盲定位 A
 | `/ws` | 有（目前沒有 App 用） | 沒有（Function URL 不支援 WebSocket） |
 | 金鑰 | `backend/.env` | Lambda 環境變數（來自 `backend/.env.aws`） |
 | 人臉照片同步 | 本機的註冊工具 | 同左，照片不上雲端 |
+| 助理的長期記憶 | `backend/data/assistant_memory.json` | DynamoDB 同一張表的 `assistant-facts`，兩版不互通 |
+| 助理查網頁 | 有（`ddgs`） | 沒有：打包已經約 241 MB，`ddgs` 連同相依要約 26 MB，超過 250 MB 的上限。天氣、新聞不需要它 |
 
 ## 部署步驟
 

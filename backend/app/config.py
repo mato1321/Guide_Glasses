@@ -82,9 +82,13 @@ BUS_OCR_DEBUG_DIR = _backend_path(os.getenv("BUS_OCR_DEBUG_DIR", ""))
 # 留空時 /route 會回傳一句「尚未設定」的口語回覆，而不是報錯，
 # 這樣手機端會把它當成一句正常的助理回話播出來，而不是靜默失敗。
 OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "")
-# 選小模型優先：導盲場景下「快速回覆」比「回答得更聰明」重要，
-# 見 `RemoteLlmIntentGateway.kt` 的逾時設計（讀取逾時只給 8 秒）。
+# 選小模型優先：導盲場景下「快速回覆」比「回答得更聰明」重要。
+# 一句話的總時限見 llm.TOTAL_TIMEOUT_SECONDS，要小於 `RemoteLlmIntentGateway.kt` 的讀取逾時。
 OPENAI_MODEL = os.getenv("OPENAI_MODEL", "gpt-4o-mini")
+
+# 助理的長期記憶（本機、Cloudflare 版）。裡面是使用者個資，data/ 已在 .gitignore 排除。
+# AWS 版存 DynamoDB，不看這個設定，見 assistant_memory.py。
+ASSISTANT_MEMORY_FILE = _backend_path(os.getenv("ASSISTANT_MEMORY_FILE", "./data/assistant_memory.json"))
 
 # 眼鏡與手機呼叫這個後端時帶的共用金鑰（HTTP header `X-Api-Key`），見 main.py 的驗證。
 # 後端一旦經由 Cloudflare 通道公開，沒有它任何人拿到網址就能用光 OpenAI／Google 額度。

@@ -84,6 +84,9 @@ recording_*.m4a
 # 2026-10-16 起一律排除：檔案留在原位讓舊原型照樣能跑，另有本機備份 backup/local-faces/。
 **/face_database/
 
+# 助理的長期記憶（使用者的名字、住處等個資）
+backend/data/
+
 # 注意：不要用 *.json / *.png / *.jpg 這類全域規則，
 # 會誤擋 google-services.json 與 Android res/drawable 資源。
 

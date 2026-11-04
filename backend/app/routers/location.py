@@ -136,6 +136,16 @@ def _make_store():
 
 _store = _make_store()
 
+
+def latest_location():
+    """手機最新回報的位置，給後端其他功能用（助理查天氣）；讀不到回 None。"""
+    try:
+        return _store.load()
+    except Exception as e:  # DynamoDB 暫時連不上時，助理當作不知道位置就好
+        print("❌ 讀取位置失敗：", e)
+        return None
+
+
 _navigation_target = {
     "lat": None, "lng": None, "name": "", "mode": "walking", "bus_no": "", "updated_at": None,
 }

@@ -37,6 +37,7 @@ import com.guideglasses.core.domain.speech.SpeechRecognitionGateway
 import com.guideglasses.core.domain.speech.WakeWordDetector
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -358,7 +359,17 @@ class AssistantViewModel @Inject constructor(
     }
 
     private suspend fun handleUtterance(utterance: String) {
-        val routed = intentRouter.route(utterance)
+        // 本地指令馬上就回來；要問 LLM、查天氣或上網時可能要好幾秒，一片安靜的話，
+        // 看不到畫面的使用者分不出是在查還是當機了。
+        val waitingCue = viewModelScope.launch {
+            delay(WAITING_CUE_DELAY_MILLIS)
+            speak(Announcement(MESSAGE_WAITING, AnnouncementPriority.USER_RESPONSE))
+        }
+        val routed = try {
+            intentRouter.route(utterance)
+        } finally {
+            waitingCue.cancel()
+        }
         _state.update { it.copy(phase = Phase.IDLE, routedFrom = routed.source) }
         dispatch(routed)
     }
@@ -1113,6 +1124,10 @@ class AssistantViewModel @Inject constructor(
         const val MESSAGE_WATCH_INTERRUPTED = "注意前方的功能中斷了，需要的話請重新開啟"
         const val MESSAGE_WATCH_ALREADY_ON = "已經在注意前方了"
         const val MESSAGE_WATCH_NOT_ON = "目前沒有在注意前方"
+
+        /** 等回覆等多久才先說一句。一般問答大約兩秒內就回來，不必每句都講。 */
+        const val WAITING_CUE_DELAY_MILLIS = 2_500L
+        const val MESSAGE_WAITING = "等我一下"
 
         // 同樣不說「停止導航」—— 眼鏡會聽到自己的播報又觸發一次。
         const val MESSAGE_NAV_STOPPED = "好，導航結束"
