@@ -80,6 +80,26 @@ class AssistantViewModel @Inject constructor(
     private var listeningJob: Job? = null
 
     /**
+     * 聆聽中來了危險警示：警示照常插隊播出（AnnouncementManager 負責），這裡結束這次聆聽。
+     *
+     * 播報那幾秒的聲音辨識會整段丟掉，使用者這句話已經聽不完整，硬聽下去只會得到
+     * 「聽不懂，請再說一次」。直接回待命，警示播完再提醒他重說。
+     */
+    private val criticalDuringListening: () -> Unit = {
+        viewModelScope.launch {
+            if (_state.value.phase != Phase.LISTENING) return@launch
+            cancelListening()
+            appendLog("⚠️ 危險警示打斷聆聽")
+            // resumable：萬一比警示先開口被打斷，警示播完還會補講。
+            speak(Announcement(MESSAGE_LISTENING_INTERRUPTED, AnnouncementPriority.USER_RESPONSE, resumable = true))
+        }
+    }
+
+    init {
+        announcementManager.onCriticalDuringListening = criticalDuringListening
+    }
+
+    /**
      * 喚醒詞監聽。與 [listeningJob] **互斥** —— 眼鏡只有一組麥克風，
      * 兩邊同時開 `AudioRecord` 會互相搶，實測會有一邊完全收不到聲音。
      */
@@ -1045,6 +1065,9 @@ class AssistantViewModel @Inject constructor(
 
     override fun onCleared() {
         super.onCleared()
+        if (announcementManager.onCriticalDuringListening === criticalDuringListening) {
+            announcementManager.onCriticalDuringListening = null
+        }
         wakeWordJob?.cancel()
         listeningJob?.cancel()
         obstacleWatchJob?.cancel()
@@ -1084,6 +1107,7 @@ class AssistantViewModel @Inject constructor(
         const val MAX_LOG_LINES = 60
 
         const val MESSAGE_NOT_HEARD = "我沒有聽到，請再說一次"
+        const val MESSAGE_LISTENING_INTERRUPTED = "剛才有危險警示，沒聽完你的話，請再說一次"
         const val MESSAGE_NO_NETWORK = "目前沒有網路"
         const val MESSAGE_NO_MIC_PERMISSION = "需要麥克風權限才能聽你說話，請到設定中開啟"
         const val MESSAGE_NO_ASR = "這台裝置沒有可用的語音辨識服務"

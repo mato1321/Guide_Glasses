@@ -4,6 +4,7 @@ import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
@@ -194,7 +195,7 @@ class AnnouncementManagerTest {
     }
 
     @Test
-    fun `聆聽時立刻閉嘴，之後連危險警示也不出聲`() = runTest {
+    fun `聆聽時立刻閉嘴，一般播報先不出聲`() = runTest {
         val announcer = FakeAnnouncer()
         val manager = AnnouncementManager(announcer, CoroutineScope(UnconfinedTestDispatcher(testScheduler))) { 0L }
 
@@ -204,21 +205,140 @@ class AnnouncementManagerTest {
         manager.pauseForListening()
         assertThat(announcer.stopCount).isEqualTo(1)
 
-        manager.announce(announcement("正前方，就在眼前，行人", AnnouncementPriority.CRITICAL))
+        manager.announce(announcement("聆聽中的回答", AnnouncementPriority.USER_RESPONSE))
+        manager.announce(announcement("聆聽中的朗讀", AnnouncementPriority.AMBIENT, resumable = true))
         announcer.finishCurrent()
 
         assertThat(announcer.spoken).containsExactly("公車方案很長的說明")
     }
 
     @Test
-    fun `聆聽結束後恢復播報，聆聽中的不補播`() = runTest {
+    fun `聆聽中危險警示照常立刻播出（P2）`() = runTest {
         val announcer = FakeAnnouncer()
         val manager = AnnouncementManager(announcer, CoroutineScope(UnconfinedTestDispatcher(testScheduler))) { 0L }
 
         manager.pauseForListening()
-        manager.announce(announcement("聆聽中的危險警示", AnnouncementPriority.CRITICAL))
+        manager.announce(announcement("正前方，就在眼前，行人", AnnouncementPriority.CRITICAL))
+
+        // 沒有任何延遲（虛擬時間沒前進）就已經在播 —— 符合 V6 的 300 ms。
+        assertThat(currentTime).isEqualTo(0L)
+        assertThat(announcer.spoken).containsExactly("正前方，就在眼前，行人")
+    }
+
+    @Test
+    fun `聆聽中來危險警示會通知呼叫端，而且在開口之前`() = runTest {
+        val announcer = FakeAnnouncer()
+        val manager = AnnouncementManager(announcer, CoroutineScope(UnconfinedTestDispatcher(testScheduler))) { 0L }
+        val spokenWhenNotified = mutableListOf<List<String>>()
+        manager.onCriticalDuringListening = { spokenWhenNotified += announcer.spoken.toList() }
+
+        manager.announce(announcement("沒在聽時的危險", AnnouncementPriority.CRITICAL))
+        announcer.finishCurrent()
+        assertThat(spokenWhenNotified).isEmpty()
+
+        manager.pauseForListening()
+        manager.announce(announcement("聆聽中的危險", AnnouncementPriority.CRITICAL))
+
+        assertThat(spokenWhenNotified).containsExactly(listOf("沒在聽時的危險"))
+        assertThat(announcer.spoken.last()).isEqualTo("聆聽中的危險")
+    }
+
+    @Test
+    fun `通知裡結束聆聽，存起來的回答排在危險警示後面`() = runTest {
+        val announcer = FakeAnnouncer()
+        val manager = AnnouncementManager(announcer, CoroutineScope(UnconfinedTestDispatcher(testScheduler))) { 0L }
+        manager.onCriticalDuringListening = { manager.resumeAfterListening() }
+
+        manager.pauseForListening()
+        manager.announce(announcement("你問題的回答", AnnouncementPriority.USER_RESPONSE))
+        manager.announce(announcement("車子靠近", AnnouncementPriority.CRITICAL))
+
+        assertThat(announcer.spoken).containsExactly("車子靠近")
+        announcer.finishCurrent()
+        assertThat(announcer.spoken).containsExactly("車子靠近", "你問題的回答").inOrder()
+    }
+
+    @Test
+    fun `聆聽結束後依優先級補播存起來的播報`() = runTest {
+        val announcer = FakeAnnouncer()
+        val manager = AnnouncementManager(announcer, CoroutineScope(UnconfinedTestDispatcher(testScheduler))) { 0L }
+
+        manager.pauseForListening()
+        manager.announce(announcement("朗讀第二段", AnnouncementPriority.AMBIENT, resumable = true))
+        manager.announce(announcement("前方路口右轉", AnnouncementPriority.NAVIGATION, resumable = true))
+        manager.announce(announcement("你問題的回答", AnnouncementPriority.USER_RESPONSE))
         manager.resumeAfterListening()
 
+        announcer.finishCurrent()
+        announcer.finishCurrent()
+
+        assertThat(announcer.spoken)
+            .containsExactly("你問題的回答", "前方路口右轉", "朗讀第二段").inOrder()
+    }
+
+    @Test
+    fun `聆聽中不能續播的狀態播報不補播`() = runTest {
+        val announcer = FakeAnnouncer()
+        val manager = AnnouncementManager(announcer, CoroutineScope(UnconfinedTestDispatcher(testScheduler))) { 0L }
+
+        manager.pauseForListening()
+        manager.announce(announcement("前方兩公尺，行人", AnnouncementPriority.NAVIGATION))
+        manager.announce(announcement("左前方有椅子", AnnouncementPriority.AMBIENT))
+        manager.resumeAfterListening()
+
+        assertThat(announcer.spoken).isEmpty()
+    }
+
+    @Test
+    fun `聆聽太久，存起來的導航提示過期就丟掉`() = runTest {
+        val announcer = FakeAnnouncer()
+        var clock = 0L
+        val manager = AnnouncementManager(announcer, CoroutineScope(UnconfinedTestDispatcher(testScheduler))) { clock }
+
+        manager.pauseForListening()
+        manager.announce(announcement("前方路口右轉", AnnouncementPriority.NAVIGATION, resumable = true))
+        manager.announce(announcement("你問題的回答", AnnouncementPriority.USER_RESPONSE))
+        clock += AnnouncementManager.NAVIGATION_STALE_MILLIS + 1
+        manager.resumeAfterListening()
+        announcer.finishCurrent()
+
+        assertThat(announcer.spoken).containsExactly("你問題的回答")
+    }
+
+    @Test
+    fun `聆聽中同一個 dedupeKey 只補播最新一則`() = runTest {
+        val announcer = FakeAnnouncer()
+        val manager = AnnouncementManager(announcer, CoroutineScope(UnconfinedTestDispatcher(testScheduler))) { 0L }
+
+        manager.pauseForListening()
+        manager.announce(announcement("還有 50 公尺右轉", AnnouncementPriority.NAVIGATION, "turn", resumable = true))
+        manager.announce(announcement("還有 20 公尺右轉", AnnouncementPriority.NAVIGATION, "turn", resumable = true))
+        manager.resumeAfterListening()
+        announcer.finishCurrent()
+
+        assertThat(announcer.spoken).containsExactly("還有 20 公尺右轉")
+    }
+
+    @Test
+    fun `聆聽中說停會丟掉存起來的播報`() = runTest {
+        val announcer = FakeAnnouncer()
+        val manager = AnnouncementManager(announcer, CoroutineScope(UnconfinedTestDispatcher(testScheduler))) { 0L }
+
+        manager.pauseForListening()
+        manager.announce(announcement("你問題的回答", AnnouncementPriority.USER_RESPONSE))
+        manager.stopAll()
+        manager.resumeAfterListening()
+
+        assertThat(announcer.spoken).isEmpty()
+    }
+
+    @Test
+    fun `聆聽結束後新的播報照常`() = runTest {
+        val announcer = FakeAnnouncer()
+        val manager = AnnouncementManager(announcer, CoroutineScope(UnconfinedTestDispatcher(testScheduler))) { 0L }
+
+        manager.pauseForListening()
+        manager.resumeAfterListening()
         manager.announce(announcement("你問題的回答", AnnouncementPriority.USER_RESPONSE))
 
         assertThat(announcer.spoken).containsExactly("你問題的回答")
