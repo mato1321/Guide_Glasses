@@ -1,5 +1,6 @@
 > 這份是 2026-09-29 三版重整時寫在根目錄 README.md 的紀錄，原樣保留於此（各資料夾的來源、不進版控的項目）。
 > 專案介紹與使用方式請看根目錄的 [README.md](../README.md)（英文）與 [README.zh-TW.md](../README.zh-TW.md)（中文）。
+> **2026-12-10 更新**：根目錄再整理成四個資料夾。`apps/` → `local/`（本地端）、`backend/` → `remote/`（遠端）、`shared/` → `local/shared/`、`edge/` → `backup/edge-v1-local-only/`（備份），`apps/DOCUMENTATION.md` → `docs/APP_DOCUMENTATION.md`。下文的路徑是當時的舊路徑。
 
 # glasses-project —— Rokid AI 導盲眼鏡（三版整合）
 

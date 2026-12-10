@@ -104,7 +104,7 @@ app  →  feature  →  core-domain  ←  glasses/* + ai/* + core-database
 
 ## 專案鎖定的版本
 
-這些寫在 [`gradle/libs.versions.toml`](../guide-glasses/gradle/libs.versions.toml)，
+這些寫在 [`gradle/libs.versions.toml`](../local/gradle/libs.versions.toml)，
 **請勿隨意升級**：
 
 | 元件 | 版本 |
@@ -830,7 +830,7 @@ flowchart LR
 
 為什麼是「每次播報前」而不是啟動時決定一次：Android TTS 初始化是非同步的，
 建構當下問到的答案還不算數。細節見
-[`ai/ai-tts-offline/README.md`](../guide-glasses/ai/ai-tts-offline/README.md)。
+[`ai/ai-tts-offline/README.md`](../local/ai/ai-tts-offline/README.md)。
 
 **TTS 的三個關鍵設計：**
 
@@ -1756,5 +1756,5 @@ App 直接跑在眼鏡上，不需要配對。Manifest 裡的藍牙權限是早�
 | [`ARCHITECTURE.md`](ARCHITECTURE.md) | 三層分工決策，含 7 張 Mermaid 圖 |
 | [`ROADMAP.md`](ROADMAP.md) | 阻塞項目與可行性評估 |
 | [`TECHNICAL_NOTES.md`](TECHNICAL_NOTES.md) | 技術選型與硬體限制 |
-| [`../guide-glasses/DOCUMENTATION.md`](../guide-glasses/DOCUMENTATION.md) | 完整技術文件 |
-| [`../guide-glasses/tools/README.md`](../guide-glasses/tools/README.md) | 人臉註冊工具操作說明 |
+| [`APP_DOCUMENTATION.md`](APP_DOCUMENTATION.md) | 完整技術文件 |
+| [`../local/tools/README.md`](../local/tools/README.md) | 人臉註冊工具操作說明 |

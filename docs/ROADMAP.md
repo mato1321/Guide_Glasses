@@ -22,7 +22,7 @@
 ```
 
 第二項尤其重要 —— 有沒有「電子羅盤」會直接決定導航怎麼設計。
-完整測試流程見 [`../guide-glasses/DOCUMENTATION.md`](../guide-glasses/DOCUMENTATION.md) §6。
+完整測試流程見 [`APP_DOCUMENTATION.md`](APP_DOCUMENTATION.md) §6。
 
 ### 接下來
 
@@ -49,7 +49,7 @@
 ### 2.1 人臉辨識的 `.tflite`（已有替代路徑，不再是阻塞）
 
 端側需要模型檔，規格見
-[`../guide-glasses/ai/ai-face/src/main/assets/README.md`](../guide-glasses/ai/ai-face/src/main/assets/README.md)。
+[`../local/ai/ai-face/src/main/assets/README.md`](../local/ai/ai-face/src/main/assets/README.md)。
 
 **但現在不放也能用** —— `RemoteFaceIdentification` 會自動接手，沿用團隊既有的
 InsightFace 後端。設定方式：

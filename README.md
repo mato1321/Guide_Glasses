@@ -16,9 +16,9 @@ tell them what is ahead, who is in front of them, what a sign says, and how to c
 
 | Edition | Glasses app | Phone app | Backend | Must be running | Status |
 |---|---|---|---|---|---|
-| **Offline (edge)** | `edge/`, "導盲眼鏡" | none | none | the glasses only | Frozen, kept for reference |
-| **Cloudflare** | `apps/`, "導盲眼鏡 CF" | "導盲定位 CF" | FastAPI on a home PC + Cloudflare Tunnel | the PC, backend and tunnel | **Main edition, field-tested** |
-| **AWS** | `apps/`, "導盲眼鏡 AWS" | "導盲定位 AWS" | AWS Lambda + Function URL + DynamoDB | an AWS Academy Learner Lab session | **Deployed and tested on the glasses** |
+| **Offline (edge)** | `backup/edge-v1-local-only/`, "導盲眼鏡" | none | none | the glasses only | Frozen, kept for reference |
+| **Cloudflare** | `local/`, "導盲眼鏡 CF" | "導盲定位 CF" | FastAPI on a home PC + Cloudflare Tunnel | the PC, backend and tunnel | **Main edition, field-tested** |
+| **AWS** | `local/`, "導盲眼鏡 AWS" | "導盲定位 AWS" | AWS Lambda + Function URL + DynamoDB | an AWS Academy Learner Lab session | **Deployed and tested on the glasses** |
 
 - The **offline features are identical** in all three editions. They differ only in who handles the online half.
 - The Cloudflare and AWS editions build their apps from **one codebase** (Gradle productFlavors) and run **one backend codebase**.
@@ -211,11 +211,11 @@ sequenceDiagram
 | Intent parsing and chat | OpenAI `gpt-4o-mini` | Cloud | OpenAI terms |
 | Bus number OCR | Google Cloud Vision | Cloud | Google Cloud terms |
 
-Model sources and SHA-256 checksums are listed in [`shared/models/README.md`](shared/models/README.md).
+Model sources and SHA-256 checksums are listed in [`local/shared/models/README.md`](local/shared/models/README.md).
 
 ## Repository Structure
 
-Grouped by edition. Items marked "(git-ignored)" exist only on your own machine; a fresh clone does not have them.
+Four top-level folders: `local/` (on-device code), `remote/` (backend), `backup/` (older versions) and `docs/` (documentation). Items marked "(git-ignored)" exist only on your own machine; a fresh clone does not have them.
 
 ```
 guide_glasses_project_/
@@ -224,24 +224,9 @@ guide_glasses_project_/
 ├── LICENSE                            MIT
 ├── .gitignore · .gitattributes
 │
-│  ══ Offline edition: glasses only, no network, no backend ══════════════
+│  ══ local/: on-device code, glasses + phone apps (Cloudflare & AWS) ════
 │
-├── edge/                              Standalone Android project (frozen, = tag v1-local-only, kept for reference)
-│   ├── app/                           Glasses app "導盲眼鏡" (com.guideglasses)
-│   ├── core/                          core-domain · core-common · core-database
-│   ├── ai/                            ai-asr-offline · ai-tts-offline · ai-speech · ai-agent
-│   │                                  ai-vision · ai-face · ai-ocr · ai-translate
-│   ├── glasses/                       glasses-camerax · glasses-sensors
-│   ├── feature/feature-assistant/
-│   ├── tools/
-│   ├── README.md · DOCUMENTATION.md · Gradle files (gradlew.bat, settings.gradle.kts, …)
-│   ├── local.properties               (git-ignored) Android SDK path
-│   └── ai/ai-asr-offline/src/main/assets/kws/, zh/
-│                                      (git-ignored) keyword-spotting and speech-recognition models
-│
-│  ══ Cloudflare + AWS editions: one shared Android codebase ═════════════
-│
-├── apps/
+├── local/
 │   ├── app/                           Glasses app "導盲眼鏡 CF / AWS"
 │   │   ├── src/main/kotlin/com/guideglasses/      Everything both editions share
 │   │   │   ├── MainActivity.kt                    Screen with no buttons, touchpad tap, debug broadcasts
@@ -289,19 +274,23 @@ guide_glasses_project_/
 │   │   ├── face_enroll_server.py      Face enrollment server: upload photos in a browser, the glasses sync them
 │   │   ├── test_commands.ps1          Voice-command detection-rate test
 │   │   └── README.md
-│   ├── README.md · DOCUMENTATION.md · Gradle files (gradlew.bat, settings.gradle.kts, …)
+│   ├── shared/                        Model checksums and face photos used by the device apps
+│   │   ├── README.md
+│   │   ├── models/                    README.md · SHA256SUMS.txt (the model files themselves are git-ignored)
+│   │   └── faces/                     (git-ignored) face enrollment photos
+│   ├── README.md · Gradle files (gradlew.bat, settings.gradle.kts, …)
 │   ├── keystore.properties.example    Shared signing-key template
 │   ├── keystore.properties            (git-ignored) shared signing key
 │   ├── local.properties               (git-ignored) backend URLs and API keys for each edition
 │   └── ai/ai-asr-offline/src/main/assets/kws/, zh/
 │                                      (git-ignored) keyword-spotting and speech-recognition models
 │
-│  ══ Backend: one codebase for the Cloudflare and AWS editions ══════════
+│  ══ remote/: backend, shared by the Cloudflare and AWS editions ════
 │
-├── backend/
+├── remote/
 │   ├── app/                           FastAPI
 │   │   ├── main.py                    API-key check, /route (LLM), /health, /ws (echo only for now)
-│   │   ├── config.py                  Settings (paths resolved relative to backend/)
+│   │   ├── config.py                  Settings (paths resolved relative to remote/)
 │   │   ├── llm.py                     OpenAI intent parsing, place-name correction, system prompt, server-side tool loop
 │   │   ├── assistant_tools.py         Tools finished on the server: weather, news, web search, memory
 │   │   ├── assistant_memory.py        Assistant long-term memory (file on Cloudflare, DynamoDB on AWS)
@@ -335,40 +324,52 @@ guide_glasses_project_/
 │   ├── debug/                         (git-ignored) frames saved by bus confirmation
 │   └── build/                         (git-ignored) AWS package lambda.zip
 │
-│  ══ Shared data and docs ═══════════════════════════════════════════════
+│  ══ backup/: older versions kept for reference ══════════════════
 │
-├── shared/
-│   ├── README.md
-│   ├── models/                        README.md · SHA256SUMS.txt (the model files themselves are git-ignored)
-│   └── faces/                         (git-ignored) face enrollment photos
-├── docs/
-│   ├── AI導盲眼鏡專題計畫書.pdf · AI導盲眼鏡專題心得.pdf · AI導盲眼鏡操作卡.pdf   (project plan, reflections, quick-start card)
-│   ├── 目前進度與目標.pdf · 開源AI模型應用組佐證文件.docx                      (status report, competition evidence)
-│   ├── ARCHITECTURE.md                Architecture
-│   ├── DEVICE_FINDINGS.md             Device findings (§23: networked editions)
-│   ├── PROVISIONING.md                Glasses provisioning (background restriction)
-│   ├── RESTRUCTURE_NOTES.md           2026-09-29 three-edition restructure
-│   ├── DEVELOPER_GUIDE.md · TECHNICAL_NOTES.md · IMPLEMENTATION_PLAN.md
-│   ├── ROADMAP.md · STATUS.md · TASKS.md · PRESENTATION.md · README.md
-│   ├── proposals/                     Navigation-integration proposals (on-premises and AWS Learner Lab)
-│   └── archive/                       Patches and bundle of the old copilot-refactor-ai-assistant branch
-└── backup/                            Pre-restructure originals, kept untouched
-    ├── github-v1-local-only/          Team prototypes: AI_Assistant · Audio_Navigation · Face_Recognition
-    │                                  Obstacle_Recognition · Text_Recognition
-    ├── apk/                           (git-ignored) APK of the official offline edition
-    ├── local-configs/                 (git-ignored) pre-restructure local settings
-    └── local-faces/                   (git-ignored) face photos moved out of the team prototypes
+├── backup/                            Older versions, frozen and kept for reference
+│   ├── edge-v1-local-only/            Standalone Android project (frozen, = tag v1-local-only, kept for reference)
+│   │   ├── app/                           Glasses app "導盲眼鏡" (com.guideglasses)
+│   │   ├── core/                          core-domain · core-common · core-database
+│   │   ├── ai/                            ai-asr-offline · ai-tts-offline · ai-speech · ai-agent
+│   │   │                                  ai-vision · ai-face · ai-ocr · ai-translate
+│   │   ├── glasses/                       glasses-camerax · glasses-sensors
+│   │   ├── feature/feature-assistant/
+│   │   ├── tools/
+│   │   ├── README.md · DOCUMENTATION.md · Gradle files (gradlew.bat, settings.gradle.kts, …)
+│   │   ├── local.properties               (git-ignored) Android SDK path
+│   │   └── ai/ai-asr-offline/src/main/assets/kws/, zh/
+│   │                                      (git-ignored) keyword-spotting and speech-recognition models
+│   ├── github-v1-local-only/          Team prototypes: AI_Assistant · Audio_Navigation · Face_Recognition
+│   │                                  Obstacle_Recognition · Text_Recognition
+│   ├── apk/                           (git-ignored) APK of the official offline edition
+│   ├── local-configs/                 (git-ignored) pre-restructure local settings
+│   └── local-faces/                   (git-ignored) face photos moved out of the team prototypes
+│
+│  ══ docs/: documentation ════════════════════════════════════════
+│
+└── docs/
+    ├── AI導盲眼鏡專題計畫書.pdf · AI導盲眼鏡專題心得.pdf · AI導盲眼鏡操作卡.pdf   (project plan, reflections, quick-start card)
+    ├── 目前進度與目標.pdf · 開源AI模型應用組佐證文件.docx                      (status report, competition evidence)
+    ├── APP_DOCUMENTATION.md           Full technical documentation of the glasses/phone apps
+    ├── ARCHITECTURE.md                Architecture
+    ├── DEVICE_FINDINGS.md             Device findings (§23: networked editions)
+    ├── PROVISIONING.md                Glasses provisioning (background restriction)
+    ├── RESTRUCTURE_NOTES.md           2026-09-29 three-edition restructure
+    ├── DEVELOPER_GUIDE.md · TECHNICAL_NOTES.md · IMPLEMENTATION_PLAN.md
+    ├── ROADMAP.md · STATUS.md · TASKS.md · PRESENTATION.md · README.md
+    ├── proposals/                     Navigation-integration proposals (on-premises and AWS Learner Lab)
+    └── archive/                       Patches and bundle of the old copilot-refactor-ai-assistant branch
 ```
 
 Which folders each edition uses:
 
 | | Offline | Cloudflare | AWS |
 |---|---|---|---|
-| Glasses app | `edge/` | `apps/`, build `cloudflareDebug` | `apps/`, build `awsDebug` |
-| Phone app | none | `apps/companion/` (cloudflare) | `apps/companion/` (aws) |
-| Backend code | none | `backend/app/` | `backend/app/` + `lambda_handler.py` |
-| Deployment | — | `backend/deploy/cloudflare/` | `backend/deploy/aws/` |
-| Keys | — | `backend/.env`, `guideglasses.cloudflare.*` | `backend/.env.aws`, `guideglasses.aws.*` |
+| Glasses app | `backup/edge-v1-local-only/` | `local/`, build `cloudflareDebug` | `local/`, build `awsDebug` |
+| Phone app | none | `local/companion/` (cloudflare) | `local/companion/` (aws) |
+| Backend code | none | `remote/app/` | `remote/app/` + `lambda_handler.py` |
+| Deployment | — | `remote/deploy/cloudflare/` | `remote/deploy/aws/` |
+| Keys | — | `remote/.env`, `guideglasses.cloudflare.*` | `remote/.env.aws`, `guideglasses.aws.*` |
 
 ## Getting Started
 
@@ -389,10 +390,10 @@ cd guide_glasses_project_
 ```
 
 **Speech models**: the speech recognition and keyword-spotting model files are too large for Git. See
-[`shared/models/README.md`](shared/models/README.md) for where to get them and how to verify them, then place them in the
-project you build: `apps/ai/ai-asr-offline/src/main/assets/` and/or `edge/ai/ai-asr-offline/src/main/assets/` (each has `kws/` and `zh/`).
+[`local/shared/models/README.md`](local/shared/models/README.md) for where to get them and how to verify them, then place them in the
+project you build: `local/ai/ai-asr-offline/src/main/assets/` and/or `backup/edge-v1-local-only/ai/ai-asr-offline/src/main/assets/` (each has `kws/` and `zh/`).
 
-**Shared signing key (optional)**: copy `apps/keystore.properties.example` to `apps/keystore.properties` so every team member
+**Shared signing key (optional)**: copy `local/keystore.properties.example` to `local/keystore.properties` so every team member
 signs with the same key and can install over each other's builds without uninstalling first.
 
 ### 2. Offline edition
@@ -403,7 +404,7 @@ gradlew.bat assembleDebug
 adb -s <glasses-serial> install -r -g app/build/outputs/apk/debug/app-debug.apk
 ```
 
-- `edge/local.properties` only needs `sdk.dir`.
+- `backup/edge-v1-local-only/local.properties` only needs `sdk.dir`.
 - The offline edition is signed with your PC's own debug key. If the glasses already have a "導盲眼鏡" signed on another PC, uninstall it first (its face data is removed with it).
 - Open **導盲眼鏡** on the glasses.
 
@@ -431,11 +432,11 @@ cloudflared tunnel --url http://localhost:8001
 
 Check `https://<your-tunnel>.trycloudflare.com/health`. It should return `{"status":"ok"}`.
 A quick tunnel gets a new URL every time it restarts; a fixed URL needs your own domain and a named Cloudflare tunnel, see
-[`backend/deploy/cloudflare/README.md`](backend/deploy/cloudflare/README.md).
+[`remote/deploy/cloudflare/README.md`](remote/deploy/cloudflare/README.md).
 
 **3-2. Configure and build the apps**
 
-Create `apps/local.properties`. It is git-ignored, so keys stay on your machine.
+Create `local/local.properties`. It is git-ignored, so keys stay on your machine.
 
 ```properties
 sdk.dir=C\:\\Users\\<you>\\AppData\\Local\\Android\\Sdk
@@ -464,10 +465,10 @@ Then continue with *First-time setup* below.
 
 ### 4. AWS edition
 
-See [`backend/deploy/aws/README.md`](backend/deploy/aws/README.md) for the full steps and costs. In short:
+See [`remote/deploy/aws/README.md`](remote/deploy/aws/README.md) for the full steps and costs. In short:
 
 1. Sign in to AWS Academy → Learner Lab → **Start Lab**, and paste the AWS CLI credentials from "AWS Details" into `%USERPROFILE%\.aws\credentials` (again every session).
-2. Copy `backend/.env.aws.example` to `backend/.env.aws` and fill in the keys; generate a separate `GUIDEGLASSES_API_KEY` rather than reusing the Cloudflare one.
+2. Copy `remote/.env.aws.example` to `remote/.env.aws` and fill in the keys; generate a separate `GUIDEGLASSES_API_KEY` rather than reusing the Cloudflare one.
 3. Build and deploy. The deploy step runs a smoke test and prints the Function URL:
    ```bash
    .venv\Scripts\python deploy\aws\build_lambda.py
@@ -475,7 +476,7 @@ See [`backend/deploy/aws/README.md`](backend/deploy/aws/README.md) for the full 
    ```bash
    .venv\Scripts\python deploy\aws\deploy.py deploy
    ```
-4. Add `guideglasses.aws.busApiEndpoint`, `guideglasses.aws.llmEndpoint` (with `/route`), `guideglasses.aws.apiKey` and `guideglasses.aws.photoEndpoint` to `apps/local.properties`.
+4. Add `guideglasses.aws.busApiEndpoint`, `guideglasses.aws.llmEndpoint` (with `/route`), `guideglasses.aws.apiKey` and `guideglasses.aws.photoEndpoint` to `local/local.properties`.
 5. Build `:app:assembleAwsDebug :companion:companion-app:assembleAwsDebug` and install as for the Cloudflare edition. The apps are called "導盲眼鏡 AWS" and "導盲定位 AWS".
 
 > After the Lab session ends, the URL returns 502 for every request; after Start Lab it recovers on its own within roughly ten-odd minutes, with no redeploy.
@@ -492,9 +493,9 @@ See [`backend/deploy/aws/README.md`](backend/deploy/aws/README.md) for the full 
    ```bash
    adb -s <glasses-serial> shell settings put global auto_time 1
    ```
-2. **Sync faces.** Start the enrollment server (photos live in `shared/faces/<name>/`), connect the glasses to this PC over USB, then say *"同步人臉"*:
+2. **Sync faces.** Start the enrollment server (photos live in `local/shared/faces/<name>/`), connect the glasses to this PC over USB, then say *"同步人臉"*:
    ```bash
-   python apps/tools/face_enroll_server.py --dir shared/faces
+   python local/tools/face_enroll_server.py --dir local/shared/faces
    ```
    ```bash
    adb -s <glasses-serial> reverse tcp:8100 tcp:8100
@@ -533,7 +534,7 @@ adb shell am broadcast -a com.guideglasses.cloudflare.DEBUG --es cmd DETECT_OBST
 
 Common `cmd` values: `ASK --es text 你好` (treat a sentence as a speech-recognition result), `SET_BACKEND --es url <url>`,
 `PLAN_BUS_ROUTE`, `CONFIRM_BUS`, `READINESS_CHECK`, `SYNC_PEOPLE`, `CAMERA_TEST`, `STOP`. See `MainActivity.kt` for the full list.
-To measure voice-command detection rates on the glasses, use `apps/tools/test_commands.ps1`.
+To measure voice-command detection rates on the glasses, use `local/tools/test_commands.ps1`.
 
 ## Troubleshooting
 
@@ -556,20 +557,20 @@ To measure voice-command detection rates on the glasses, use `apps/tools/test_co
 - Keyword spotting stays on while the glasses speak (so "stop" always works), which means the glasses hear their own voice, and an announcement that contains a full command phrase can trigger that command again. This currently affects "正在測試相機", "正在同步人臉", "請先說「查公車路線」", "上車前可以說「確認公車」" and the fallback "你可以說「唸給我聽」、「這是誰」、「翻成英文」"; the continuous-watch announcements were reworded to avoid command phrases.
 - Hazard warnings of the same level cannot interrupt each other, so they queue. Indoors, with the camera facing a person, continuous watching falsely reports "就在眼前，行人" ("person right in front") about every 3 s; warnings pile up, push other replies back, and keep playing for a while after watching is turned off.
 - Web search only returns snippets, so details like opening hours are sometimes found and sometimes not. The AWS edition has no web search (`ddgs` does not fit under Lambda's size limit); weather, news and memory still work.
-- The assistant's long-term memory is stored in plain text (`backend/data/assistant_memory.json`; DynamoDB on AWS) and is sent to OpenAI with every LLM request; web-search keywords go to DuckDuckGo. The Cloudflare and AWS editions keep separate memories.
+- The assistant's long-term memory is stored in plain text (`remote/data/assistant_memory.json`; DynamoDB on AWS) and is sent to OpenAI with every LLM request; web-search keywords go to DuckDuckGo. The Cloudflare and AWS editions keep separate memories.
 - In the networked editions, the conversation record lives only in the glasses app's memory (the latest 20 entries, gone when the app closes). It is not written to a file and the backend does not keep it, but the whole record goes through the backend to OpenAI with every LLM request. It holds the features used and what was announced, including names recognized by "這是誰" and text read by "唸給我聽" (up to 200 characters), which is how "who was that just now?" can be answered. Face recognition and text reading still run offline on the glasses, and photos and face embeddings are not sent; if no LLM question follows, nothing goes out. The offline edition has no LLM, so this does not apply to it.
 - The system resets the background restriction after every install and reboot, and it currently takes adb to set it again; a product would need Device Owner or MDM provisioning.
 - When the backend is unreachable, the app always says "目前沒有網路" ("no network") and does not log the real cause.
 - Cloudflare edition: a quick tunnel's URL changes on every restart (a fixed URL needs a domain and a named tunnel), and the home PC must stay on.
 - AWS edition: unusable after the Lab session ends; Lambda runs in the US West region, so bus planning is slower than the Cloudflare edition (7.2 s vs 3.1 s measured); bus confirmation does not use YOLO.
-- On the test glasses, `com.guideglasses` is currently a teammate's build "導盲眼鏡_0924" with voice commands disabled, not the `edge/` build.
+- On the test glasses, `com.guideglasses` is currently a teammate's build "導盲眼鏡_0924" with voice commands disabled, not the `backup/edge-v1-local-only/` build.
 
 ## Documentation
 
 - Chinese PDFs: [quick-start card](docs/AI導盲眼鏡操作卡.pdf) · [project plan](docs/AI導盲眼鏡專題計畫書.pdf) · [reflections](docs/AI導盲眼鏡專題心得.pdf) · [status and goals](docs/目前進度與目標.pdf)
 - Navigation-integration proposals (Chinese PDFs): [on-premises](docs/proposals/導盲眼鏡_導航整合企畫書_地端版.pdf) · [AWS Learner Lab](docs/proposals/導盲眼鏡_導航整合企畫書_AWS_Learner_Lab版.pdf)
 - [Architecture](docs/ARCHITECTURE.md) · [Device findings](docs/DEVICE_FINDINGS.md) · [Glasses provisioning](docs/PROVISIONING.md) · [Developer guide](docs/DEVELOPER_GUIDE.md)
-- [Backend](backend/README.md) · [Cloudflare Tunnel deployment](backend/deploy/cloudflare/README.md) · [AWS Lambda deployment](backend/deploy/aws/README.md) · [Face enrollment tool](apps/tools/README.md)
+- [Backend](remote/README.md) · [Cloudflare Tunnel deployment](remote/deploy/cloudflare/README.md) · [AWS Lambda deployment](remote/deploy/aws/README.md) · [Face enrollment tool](local/tools/README.md)
 - [Restructure notes, 2026-09-29 (Chinese)](docs/RESTRUCTURE_NOTES.md)
 
 ## License

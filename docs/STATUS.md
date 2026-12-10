@@ -175,7 +175,7 @@ cd guide-glasses && ./gradlew build
 | 語音助理、STT / TTS、播報仲裁 | — |
 | 相機、感測器自我檢測 | — |
 | OCR 朗讀（文件／招牌） | — |
-| 人臉辨識（端側） | 先跑註冊工具建幾個人，見 [`tools/README.md`](../guide-glasses/tools/README.md) |
+| 人臉辨識（端側） | 先跑註冊工具建幾個人，見 [`tools/README.md`](../local/tools/README.md) |
 | 翻譯 | 首次該語言需連網下載語言包 |
 | 障礙物偵測 | — |
 | 導航 | ⏸ 尚未實作，會播報「開發中」 |
@@ -198,7 +198,7 @@ guideglasses.faceEndpoint=http://<你的IP>:8000/recognize   # 遠端人臉備�
 
 | 步驟 | 說什麼 | 為什麼 |
 |---|---|---|
-| 1 | 上傳照片到註冊工具 | 見 [`tools/README.md`](../guide-glasses/tools/README.md) |
+| 1 | 上傳照片到註冊工具 | 見 [`tools/README.md`](../local/tools/README.md) |
 | 2 | 「**同步人臉**」 | 沒同步＝出門後誰都認不出來 |
 | 3 | 「**準備翻譯**」 | 語言包約 30MB，出門後下載不了 |
 | 4 | 「**出門前檢查**」 | 一句話確認上面兩項都好了 |

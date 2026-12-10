@@ -969,14 +969,14 @@ for p in com.guideglasses.cloudflare com.guideglasses.aws; do adb shell cmd appo
 
 印出 `No operations. Default mode: allow` 就是生效了。
 
-### 23.2 眼鏡上的 `com.guideglasses` 已經不是 `edge/`
+### 23.2 眼鏡上的 `com.guideglasses` 已經不是 `backup/edge-v1-local-only/`
 
-| | 眼鏡上現在裝的 | `edge/`（tag `v1-local-only`） |
+| | 眼鏡上現在裝的 | `backup/edge-v1-local-only/`（tag `v1-local-only`） |
 |---|---|---|
 | 名稱 | 導盲眼鏡_0924 | 導盲眼鏡 |
 | 來源 | 組員的 portable 專案（2026-09-24） | `backup/apk/` 有備份 |
 | 大小 | 229,331,115 bytes | 253,272,539 bytes |
-| 簽章（SHA-256 前 16 碼） | `e911c14f5f43bcf8` | `d10c45490bfd2335`（這台電腦重建 `edge/` 則是 `e911c14f…`） |
+| 簽章（SHA-256 前 16 碼） | `e911c14f5f43bcf8` | `d10c45490bfd2335`（這台電腦重建 `backup/edge-v1-local-only/` 則是 `e911c14f…`） |
 | 語音指令 | 被兩行 `return` 關掉 | 正常 |
 
 0924 版的 log 寫「喚醒詞監聽暫時停用：這台裝置跑這個模型會讓原生引擎當機」。真正原因是當時
@@ -999,7 +999,7 @@ Cloudflare 版、AWS 版的語音指令都正常。2026-10-16 決定保留 0924 
 
 用同一份提示詞直接問 gpt-4o-mini（帶著搭公車的歷史，各 3 次）：
 
-| 句子 | 修正前 | 修正後（`backend/app/llm.py` 加兩條規則與範例） |
+| 句子 | 修正前 | 修正後（`remote/app/llm.py` 加兩條規則與範例） |
 |---|---|---|
 | 「天字說話」（聽錯） | 0/3（3 次都變導航） | 3/3（請使用者再說一次） |
 | 「今天氣如何」 | 1/3 | 3/3 |
@@ -1067,7 +1067,7 @@ CPU 一直在 200% 以上，表示每秒 2 張的推論持續在跑。
 （每次都要重新合成，表示從沒完整播完而存進快取），但之後的警示照樣有聲音，20 句都有出聲（被打斷的只播到一半），最後的「好，停止注意前方」
 也有播出，`offline-tts` 回到閒置（5 秒 0 次），沒有任何 `音軌停在` 警告。AWS 版同樣的開關與連續播報測試也正常。
 
-`edge/` 有同一份 TTS 程式與 `unbindAll()`，但端側版已凍結，沒有修改。
+`backup/edge-v1-local-only/` 有同一份 TTS 程式與 `unbindAll()`，但端側版已凍結，沒有修改。
 
 #### 23.5.3 眼鏡聽到自己的播報又觸發指令；改用「關閉持續偵測」
 
@@ -1165,7 +1165,7 @@ adb logcat -s OfflineTts WakeWord   # 每一句有沒有真的播出來、有沒
 - 新增指令「停止導航」（`keywords.txt`、`VoiceCommand`、新的 `STOP_NAVIGATION`，LLM 工具名稱 `stop_navigation`）。
   「我要說話」之後也接受停止／結束／取消／關閉／不要導航，以及「聽指導航」；聆聽中說也會執行。
   只停步行導航（並清掉還沒講的轉彎指示），持續偵測照樣開著；回話「好，導航結束」不含指令詞。
-- `backend/app/llm.py`：先想這句唸起來像不像某個工具的說法，像就照做（「前面有死麼」「前面有<unk>」→ detect_obstacles、
+- `remote/app/llm.py`：先想這句唸起來像不像某個工具的說法，像就照做（「前面有死麼」「前面有<unk>」→ detect_obstacles、
   「聽指導航」→ stop_navigation）；真的猜不出來才請使用者再說一次；要停止導航時絕不重查路線。
 - `IntentRouter`：對話紀錄只留「一問一答」的閒聊，已經執行的指令不再記入。
 - 步行導航的轉彎指示改成可續播：被危險警示打斷，警示講完會接著重講。
@@ -1192,7 +1192,7 @@ AWS 後端已在 2026-11-04 隨 §23.8 一起部署。
 
 把 `test_llm.py`（LangChain 原型）的功能併進 `/route`。沒有直接用 LangChain：`langchain-openai` 1.x 跟專案固定的
 `openai==1.58.1` 裝不起來（要升到 3.45.0），AWS 打包也放不下；而且 LangChain 的 agent 會自己把工具執行完，
-但偵測前方、導航這些工具要回到眼鏡上做。改成在 `llm.route_utterance` 用 OpenAI SDK 跑工具迴圈，設計見 `backend/README.md`。
+但偵測前方、導航這些工具要回到眼鏡上做。改成在 `llm.route_utterance` 用 OpenAI SDK 跑工具迴圈，設計見 `remote/README.md`。
 
 **實測踩到的事**：
 
