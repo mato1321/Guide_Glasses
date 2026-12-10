@@ -105,30 +105,48 @@ flowchart LR
 
 ### 5.1 原型零件（一套，方案 B）
 
-| 類別 | 項目 | 數量 | 單價（估） | 小計 | 備註 |
-|---|---|---|---|---|---|
-| 運算 | RK3588S 8 GB 主板（如 Orange Pi 5） | 1 | 3,200 | 3,200 | 首發價 US$60 起（4 GB），8 GB 版約 US$90～110 |
-| 運算 | 64 GB eMMC 或高耐久 microSD | 1 | 400 | 400 | |
-| 運算 | 散熱片＋5V 小風扇 | 1 | 300 | 300 | |
-| 定位通訊 | GNSS 模組（u-blox M10 等級）＋陶瓷天線 | 1 | 800 | 800 | |
-| 定位通訊 | 4G LTE Cat-4 模組（Mini PCIe）＋天線 | 1 | 1,800 | 1,800 | 需台灣頻段 |
-| 電源 | 21700 電池 ×2＋BMS＋USB-C PD 充電板 | 1 | 900 | 900 | 選有保護板的電芯 |
-| 眼鏡感測 | 120° 廣角 USB 相機模組（800 萬畫素） | 1 | 1,000 | 1,000 | 或 Camera Module 3 Wide 約 US$35 |
-| 眼鏡感測 | ToF 多區測距（VL53L5CX 等級） | 1 | 700 | 700 | 地面落差、近距離障礙 |
-| 眼鏡感測 | IMU（BMI270／ICM-42688 等級） | 1 | 300 | 300 | 跌倒、頭部方向 |
-| 眼鏡感測 | MEMS 麥克風 | 2 | 200 | 400 | |
-| 輸出 | 骨傳導振子＋D 類放大器 | 1 組 | 500 | 500 | |
-| 輸出 | 扁平震動馬達 | 2 | 50 | 100 | |
-| 介面 | 按鍵、LED、凸點貼 | 1 組 | 150 | 150 | |
-| 電路 | 鏡腳小板（USB Hub＋RP2040）打樣＋SMT | 1 | 1,500 | 1,500 | 5 片起做，單片攤提 |
-| 電路 | 高柔性 USB-C 線 1 m、接頭、排線 | 1 組 | 400 | 400 | |
-| 外殼 | 鏡框 3D 列印（SLS 尼龍代工） | 1 | 1,200 | 1,200 | |
-| 外殼 | 主機外殼 3D 列印 | 1 | 600 | 600 | |
-| 雜項 | 螺絲、熱縮套、鼻墊、鏡片 | 1 組 | 500 | 500 | |
-| **合計** | | | | **約 14,750** | |
+**價格是 2026-12-10 實際查到的單件價格**，美元以 1 USD ≈ NT$32 換算。每一項都附上商品連結；
+「比價」連結是 BigGo 的台灣比價搜尋，點開後依價格排序，可以看到當天蝦皮、露天、PChome、momo 的最低價。
+實測發現台灣平台上的開發板常被加價（例如 Orange Pi 5 在蝦皮有 NT$16,450 的賣場），
+所以開發板、感測器建議直接向原廠或國外大型通路（Adafruit、SparkFun、Waveshare）訂購；
+台灣買得到合理價格的（相機、Pico、記憶卡、行動電源）就在台灣買。標「估」的是查不到穩定單價、依行情估計的項目。
 
-Radxa Zero 3W（RK3566，郵票大小、Wi-Fi 6、MIPI CSI）起價約 US$15，適合做方案 A 或低階版，但 NPU 效能較低。
+| # | 項目 | 建議商品（連結） | 單價 | 數量 | 小計（NT$） | 比價 |
+|---|---|---|---|---|---|---|
+| 1 | 主機板 RK3588S、8 GB、6 TOPS NPU | [Radxa ROCK 5C 8GB（ameriDroid）](https://ameridroid.com/products/radxa-rock-5c-8gb) | US$108.95 | 1 | 3,486 | [BigGo](https://biggo.com.tw/s/rock%205c) |
+| 1' | （替代）Orange Pi 5 8GB，含 5V/4A 電源 | [Amazon](https://www.amazon.com/dp/B0BN17BRYY) | US$195.99 | — | — | [BigGo](https://biggo.com.tw/s/orange%20pi%205) |
+| 2 | 系統儲存：高耐久 microSD 64 GB | [SanDisk High Endurance 64GB（momo）](https://www.momoshop.com.tw/product/6623475) | NT$949 | 1 | 949 | [BigGo](https://biggo.com.tw/s/sandisk%20high%20endurance%2064gb) |
+| 3 | 散熱片＋小風扇 | 依主機板選原廠散熱套件 | 估 NT$300 | 1 | 300 | [BigGo](https://biggo.com.tw/s/rock%205c%20heatsink) |
+| 4 | GNSS 定位（u-blox MAX-M10S） | [SparkFun GPS-18037](https://www.sparkfun.com/sparkfun-gnss-receiver-breakout-max-m10s-qwiic.html) | US$45.95 | 1 | 1,470 | [BigGo](https://biggo.com.tw/s/max-m10s) |
+| 5 | GNSS 天線（被動式陶瓷，u.FL） | 搭配 4 號的 SMA 轉接或小型陶瓷天線 | 估 NT$150 | 1 | 150 | [BigGo](https://biggo.com.tw/s/gps%20%E9%99%B6%E7%93%B7%E5%A4%A9%E7%B7%9A%20ipex) |
+| 6 | 4G LTE Cat-4 模組（含台灣 B1/B3/B7/B8/B28） | [Waveshare Quectel EG25-G mPCIe](https://www.waveshare.com/eg25-g-mpcie.htm) | US$79.99 | 1 | 2,560 | [BigGo](https://biggo.com.tw/s/eg25-g) |
+| 7 | mPCIe 轉 USB 轉接板＋SIM 卡座 | 依 6 號選相容轉接板 | 估 NT$400 | 1 | 400 | [BigGo](https://biggo.com.tw/s/mini%20pcie%20%E8%BD%89%20usb%204g) |
+| 8 | 4G 軟性天線（IPEX） | [SparkFun WRL-17841](https://www.sparkfun.com/wide-band-4g-lte-internal-lora-antenna.html) | US$2.50 | 2 | 160 | [BigGo](https://biggo.com.tw/s/4g%20fpc%20%E5%A4%A9%E7%B7%9A%20ipex) |
+| 9 | 電源：10,000 mAh 行動電源（原型先用現成品，安全又有認證） | [小米 自帶線行動電源 10000 口袋版（PChome）](https://24h.pchome.com.tw/prod/DYAO44-A900HTK3V) | NT$549 | 1 | 549 | [BigGo](https://biggo.com.tw/s/%E5%B0%8F%E7%B1%B3%E8%A1%8C%E5%8B%95%E9%9B%BB%E6%BA%90%2010000) |
+| 10 | 廣角相機（USB UVC，115°，800 萬畫素） | [Arducam IMX179 USB 115°](https://www.arducam.com/product/8mp-imx179-usb-camera-module-with-wide-angle-115h-m12-lens-for-windows-linux-android-and-mac-os/) | US$59.99 | 1 | 1,920 | [BigGo](https://biggo.com.tw/s/arducam%20usb%20camera) |
+| 10' | （替代）樹莓派 Camera Module 3 Wide（CSI 介面，需短排線） | [天瓏](https://www.tenlong.com.tw/products/10720000874) | NT$1,519 | — | — | [BigGo](https://biggo.com.tw/s/camera%20module%203%20wide) |
+| 11 | ToF 8×8 測距（VL53L5CX） | [Adafruit 6503](https://www.adafruit.com/product/6503) | US$19.95 | 1 | 638 | [BigGo](https://biggo.com.tw/s/vl53l5cx) |
+| 12 | IMU 六軸（LSM6DSOX） | [Adafruit 4438](https://www.adafruit.com/products/4438) | US$11.95 | 1 | 382 | [BigGo](https://biggo.com.tw/s/lsm6dsox) |
+| 13 | MEMS 麥克風（PDM） | [Adafruit 3492](https://www.adafruit.com/products/3492) | US$4.95 | 2 | 317 | [BigGo](https://biggo.com.tw/s/pdm%20mems%20%E9%BA%A5%E5%85%8B%E9%A2%A8) |
+| 14 | 骨傳導振子（8Ω 1W） | [Adafruit 1674](https://www.adafruit.com/product/1674) | US$8.95 | 2 | 573 | [BigGo](https://biggo.com.tw/s/%E9%AA%A8%E5%82%B3%E5%B0%8E%20%E6%8C%AF%E5%AD%90) |
+| 15 | I2S D 類放大器（MAX98357A） | [Adafruit 3006](https://www.adafruit.com/products/3006) | US$5.95 | 2 | 381 | [BigGo](https://biggo.com.tw/s/max98357a) |
+| 16 | 震動馬達 | [Adafruit 1201](https://www.adafruit.com/product/1201) | US$1.95 | 2 | 125 | [BigGo](https://biggo.com.tw/s/%E9%9C%87%E5%8B%95%E9%A6%AC%E9%81%94%20%E6%89%81%E5%B9%B3) |
+| 17 | 鏡腳 MCU（RP2040，整合感測器、麥克風、按鍵、震動） | [Raspberry Pi Pico W（天瓏）](https://www.tenlong.com.tw/products/10210000918) | NT$342 | 1 | 342 | [BigGo](https://biggo.com.tw/s/raspberry%20pi%20pico) |
+| 18 | 小型 USB Hub 板（相機＋MCU 共用一條線） | 依尺寸挑選 | 估 NT$250 | 1 | 250 | [BigGo](https://biggo.com.tw/s/usb%20hub%20%E6%A8%A1%E7%B5%84) |
+| 19 | 按鍵、LED、凸點貼 | 一般電子材料行 | 估 NT$150 | 1 組 | 150 | [BigGo](https://biggo.com.tw/s/%E8%BC%95%E8%A7%B8%E9%96%8B%E9%97%9C) |
+| 20 | 鏡腳小板打樣＋SMT（5 片） | [JLCPCB 組裝報價](https://jlcpcb.com/help/article/pcb-assembly-price)：設定費 US$8.18、鋼板 US$1.53，另加板費與零件 | 估 NT$1,000 | 1 | 1,000 | — |
+| 21 | 高柔性 USB-C 線 1 m | 一般 3C 通路 | 估 NT$300 | 1 | 300 | [BigGo](https://biggo.com.tw/s/usb-c%20%E5%BD%88%E7%B0%A7%E7%B7%9A) |
+| 22 | 鏡框 3D 列印（SLS 尼龍代工） | 台灣 3D 列印代工 | 估 NT$1,200 | 1 | 1,200 | [BigGo](https://biggo.com.tw/s/sls%203d%E5%88%97%E5%8D%B0%E4%BB%A3%E5%B7%A5) |
+| 23 | 主機外殼（自己 FDM 列印的線材費） | — | 估 NT$200 | 1 | 200 | — |
+| 24 | 螺絲、熱縮套、鼻墊、鏡片 | — | 估 NT$500 | 1 組 | 500 | — |
+| 25 | 國際運費、關稅（攤提到每套） | Adafruit、SparkFun、Waveshare 合併下單 | 估 NT$1,000 | 1 | 1,000 | — |
+| | **合計** | | | | **約 19,300** | |
 
+比原本的估計（約 14,750）貴了約 4,500 元，主要是**主機板與 4G 模組實際價格比預期高**。可以省錢的地方：
+
+- 先不裝 4G（第 6～8 項，省約 3,100 元），原型階段用手機熱點上網。
+- 主機板改用 Radxa Zero 3W（RK3566，郵票大小，US$15 起；[ameriDroid](https://ameridroid.com/collections/vendors/products/radxa-zero-3w) 4GB 版 US$41.95），NPU 較弱但便宜很多，適合方案 A 或低階版。
+- 相機改用 10' 的 Camera Module 3 Wide（NT$1,519），但要改用 CSI 短排線，主機要靠近相機。
 ### 5.2 工具與設備（一次性）
 
 | 項目 | 金額（估） | 備註 |
@@ -145,13 +163,13 @@ Radxa Zero 3W（RK3566，郵票大小、Wi-Fi 6、MIPI CSI）起價約 US$15，�
 
 | 項目 | 金額（估） |
 |---|---|
-| 原型 3 套（開發、測試、展示各一）＋20% 備品 | 約 53,000 |
+| 原型 3 套（開發、測試、展示各一）＋20% 備品 | 約 69,500 |
 | 工具與設備 | 約 30,000 |
 | PCB 改版 2～3 次 | 約 10,000 |
 | 試用者交通、保險、禮品（5 位視障朋友） | 約 15,000 |
 | 雲端與 API（半年） | 約 10,000 |
-| 預備金 15% | 約 18,000 |
-| **原型階段合計** | **約 13.6 萬** |
+| 預備金 15% | 約 20,000 |
+| **原型階段合計** | **約 15.5 萬** |
 
 ## 六、量產成本（估，1,000 台）
 

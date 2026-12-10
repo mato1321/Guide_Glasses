@@ -347,15 +347,15 @@ guide_glasses_project_/
 │
 │  ══ 說明文件 docs/ ══════════════════════════════════════════════════
 │
-└── docs/
+└── docs/                            每份 .md 旁邊都有同名的 .pdf
     ├── README.md                      文件索引
     ├── ARCHITECTURE.md                系統架構圖
     ├── STATUS_AND_GOALS.md            目前進度與目標
     ├── CHANGELOG.md                   什麼時候改了什麼
     ├── FULL_VOICE_PLAN.md             全語音出門計畫書
+    ├── VOICE_FIRST_DESIGN.md          全語音技術方案（交接用）
     ├── SCENARIOS.md                   情境全集（135 個場景）
     ├── business/                      自製眼鏡規劃、成立公司規劃
-    ├── pdf/                           每份文件的 PDF 版
     ├── COMPETITION_QA.md              比賽可能被問的問題
     └── OPEN_SOURCE_AI_EVIDENCE.md     開源 AI 模型應用組佐證文件
 ```
@@ -565,7 +565,7 @@ adb shell am broadcast -a com.guideglasses.cloudflare.DEBUG --es cmd DETECT_OBST
 ## 文件
 
 - [文件索引](docs/README.md) · [系統架構圖](docs/ARCHITECTURE.md) · [目前進度與目標](docs/STATUS_AND_GOALS.md) · [變更紀錄](docs/CHANGELOG.md)
-- [全語音出門計畫書](docs/FULL_VOICE_PLAN.md) · [情境全集](docs/SCENARIOS.md) · [自製眼鏡規劃](docs/business/DIY_GLASSES.md) · [成立公司規劃](docs/business/COMPANY_SETUP.md) · [比賽問答](docs/COMPETITION_QA.md) · [開源 AI 模型應用組佐證文件](docs/OPEN_SOURCE_AI_EVIDENCE.md)
+- [全語音出門計畫書](docs/FULL_VOICE_PLAN.md) · [全語音技術方案（交接用）](docs/VOICE_FIRST_DESIGN.md) · [情境全集](docs/SCENARIOS.md) · [自製眼鏡規劃](docs/business/DIY_GLASSES.md) · [成立公司規劃](docs/business/COMPANY_SETUP.md) · [比賽問答](docs/COMPETITION_QA.md) · [開源 AI 模型應用組佐證文件](docs/OPEN_SOURCE_AI_EVIDENCE.md)
 - [後端說明](remote/README.md) · [Cloudflare 通道部署](remote/deploy/cloudflare/README.md) · [AWS Lambda 部署](remote/deploy/aws/README.md) · [人臉註冊工具](local/tools/README.md)
 
 ## 授權

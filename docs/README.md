@@ -2,22 +2,23 @@
 
 | 文件 | PDF | 內容 |
 |---|---|---|
-| [ARCHITECTURE.md](ARCHITECTURE.md) | [PDF](pdf/ARCHITECTURE.pdf) | 系統架構圖：三端分工、三個版本、眼鏡內部流程、模組相依、後端 API、定位與搭公車流程 |
-| [STATUS_AND_GOALS.md](STATUS_AND_GOALS.md) | [PDF](pdf/STATUS_AND_GOALS.pdf) | 目前進度與目標、AWS 版能不能用、已知問題 |
-| [CHANGELOG.md](CHANGELOG.md) | [PDF](pdf/CHANGELOG.pdf) | 什麼時候改了什麼 |
-| [FULL_VOICE_PLAN.md](FULL_VOICE_PLAN.md) | [PDF](pdf/FULL_VOICE_PLAN.pdf) | 計畫書：讓視障者從出門到回家都能只靠眼鏡、全語音 |
-| [SCENARIOS.md](SCENARIOS.md) | [PDF](pdf/SCENARIOS.pdf) | 情境全集：13 大類、135 個場景，眼鏡怎麼幫忙與要做的功能 |
-| [COMPETITION_QA.md](COMPETITION_QA.md) | [PDF](pdf/COMPETITION_QA.pdf) | 創業、AI、創新比賽可能被問的問題與建議回答 |
-| [OPEN_SOURCE_AI_EVIDENCE.md](OPEN_SOURCE_AI_EVIDENCE.md) | [PDF](pdf/OPEN_SOURCE_AI_EVIDENCE.pdf) | 開源 AI 模型應用組佐證文件 |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | [PDF](ARCHITECTURE.pdf) | 系統架構圖：三端分工、三個版本、眼鏡內部流程、模組相依、後端 API、定位與搭公車流程 |
+| [STATUS_AND_GOALS.md](STATUS_AND_GOALS.md) | [PDF](STATUS_AND_GOALS.pdf) | 目前進度與目標、AWS 版能不能用、已知問題 |
+| [CHANGELOG.md](CHANGELOG.md) | [PDF](CHANGELOG.pdf) | 什麼時候改了什麼 |
+| [FULL_VOICE_PLAN.md](FULL_VOICE_PLAN.md) | [PDF](FULL_VOICE_PLAN.pdf) | 計畫書：讓視障者從出門到回家都能只靠眼鏡、全語音 |
+| [VOICE_FIRST_DESIGN.md](VOICE_FIRST_DESIGN.md) | [PDF](VOICE_FIRST_DESIGN.pdf) | 交接用技術方案：怎麼把眼鏡做成完全用說的（架構、要改的檔案、順序、未解問題） |
+| [SCENARIOS.md](SCENARIOS.md) | [PDF](SCENARIOS.pdf) | 情境全集：13 大類、135 個場景，眼鏡怎麼幫忙與要做的功能 |
+| [COMPETITION_QA.md](COMPETITION_QA.md) | [PDF](COMPETITION_QA.pdf) | 創業、AI、創新比賽可能被問的問題與建議回答 |
+| [OPEN_SOURCE_AI_EVIDENCE.md](OPEN_SOURCE_AI_EVIDENCE.md) | [PDF](OPEN_SOURCE_AI_EVIDENCE.pdf) | 開源 AI 模型應用組佐證文件 |
 
 ### 創業規劃（`business/`）
 
 | 文件 | PDF | 內容 |
 |---|---|---|
-| [business/DIY_GLASSES.md](business/DIY_GLASSES.md) | [PDF](business/pdf/DIY_GLASSES.pdf) | 自製眼鏡：零件與工具、預算、量產成本、損益平衡、設計藍圖 |
-| [business/COMPANY_SETUP.md](business/COMPANY_SETUP.md) | [PDF](business/pdf/COMPANY_SETUP.pdf) | 成立「你好世界科技股份有限公司」：設立流程、法規認證、資金、通路、會遇到的問題、時間表 |
+| [business/DIY_GLASSES.md](business/DIY_GLASSES.md) | [PDF](business/DIY_GLASSES.pdf) | 自製眼鏡：零件與工具、預算、量產成本、損益平衡、設計藍圖 |
+| [business/COMPANY_SETUP.md](business/COMPANY_SETUP.md) | [PDF](business/COMPANY_SETUP.pdf) | 成立「你好世界科技股份有限公司」：設立流程、法規認證、資金、通路、會遇到的問題、時間表 |
 
-每份文件都有 PDF 版，放在 [`pdf/`](pdf/) 資料夾（修改 .md 後要重新產生，見文末）。
+**每份文件都有 PDF 版，就放在同一個資料夾、和 .md 同名**（例如 `ARCHITECTURE.md` 旁邊就是 `ARCHITECTURE.pdf`）。修改 .md 後要重新產生，見文末。
 
 操作與部署說明放在程式旁邊：
 

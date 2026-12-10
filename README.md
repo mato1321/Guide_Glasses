@@ -347,15 +347,15 @@ guide_glasses_project_/
 │
 │  ══ docs/: documentation ════════════════════════════════════════
 │
-└── docs/                            (in Traditional Chinese)
+└── docs/                            (in Traditional Chinese; every .md has a same-name .pdf next to it)
     ├── README.md                      Index
     ├── ARCHITECTURE.md                Architecture diagrams
     ├── STATUS_AND_GOALS.md            Current status and goals
     ├── CHANGELOG.md                   What changed when
     ├── FULL_VOICE_PLAN.md             Plan: door-to-door, voice-only
+    ├── VOICE_FIRST_DESIGN.md          Handover: how to make it fully voice-operated
     ├── SCENARIOS.md                   135 everyday scenarios
     ├── business/                      DIY glasses and company plans
-    ├── pdf/                           PDF versions of every document
     ├── COMPETITION_QA.md              Likely competition questions
     └── OPEN_SOURCE_AI_EVIDENCE.md     Open-source AI category evidence
 ```
@@ -567,7 +567,7 @@ To measure voice-command detection rates on the glasses, use `local/tools/test_c
 ## Documentation
 
 - (Chinese) [Index](docs/README.md) · [Architecture](docs/ARCHITECTURE.md) · [Status and goals](docs/STATUS_AND_GOALS.md) · [Changelog](docs/CHANGELOG.md)
-- (Chinese) [Door-to-door voice-only plan](docs/FULL_VOICE_PLAN.md) · [Scenarios](docs/SCENARIOS.md) · [DIY glasses plan](docs/business/DIY_GLASSES.md) · [Company setup plan](docs/business/COMPANY_SETUP.md) · [Competition Q&A](docs/COMPETITION_QA.md) · [Open-source AI category evidence](docs/OPEN_SOURCE_AI_EVIDENCE.md)
+- (Chinese) [Door-to-door voice-only plan](docs/FULL_VOICE_PLAN.md) · [Voice-first technical handover](docs/VOICE_FIRST_DESIGN.md) · [Scenarios](docs/SCENARIOS.md) · [DIY glasses plan](docs/business/DIY_GLASSES.md) · [Company setup plan](docs/business/COMPANY_SETUP.md) · [Competition Q&A](docs/COMPETITION_QA.md) · [Open-source AI category evidence](docs/OPEN_SOURCE_AI_EVIDENCE.md)
 - [Backend](remote/README.md) · [Cloudflare Tunnel deployment](remote/deploy/cloudflare/README.md) · [AWS Lambda deployment](remote/deploy/aws/README.md) · [Face enrollment tool](local/tools/README.md)
 
 ## License
