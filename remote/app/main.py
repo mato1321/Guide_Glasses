@@ -9,7 +9,7 @@ docs/LATENCY_PLAN.md 裡「一條長連線，不要每次重連」的落地版�
 
 ## 本地測試（先在自己電腦上跑，確認沒問題再推上 GitHub）
 
-    cd backend
+    cd remote
     python -m venv .venv
     .venv/Scripts/activate        # Windows；macOS/Linux 用 source .venv/bin/activate
     pip install -r requirements.txt

@@ -34,7 +34,7 @@ App 端用 `aws` 版本（眼鏡「導盲眼鏡 AWS」、手機「導盲定位 A
 
 ## 部署步驟
 
-以下指令都在 `backend` 資料夾執行。
+以下指令都在 `remote` 資料夾執行。
 
 ### 1. 準備 AWS 憑證（每次開 Lab 都要做）
 
@@ -83,7 +83,7 @@ guideglasses.aws.apiKey=<.env.aws 的 GUIDEGLASSES_API_KEY>
 ### 5. 建置並安裝 AWS 版 App
 
 ```bash
-cd ..\apps
+cd ..\local
 gradlew.bat :app:assembleAwsDebug :companion:companion-app:assembleAwsDebug
 adb -s <眼鏡序號> install -r -g app\build\outputs\apk\aws\debug\app-aws-debug.apk
 adb -s <手機序號> install -r companion\companion-app\build\outputs\apk\aws\debug\companion-app-aws-debug.apk

@@ -5,7 +5,7 @@
 # 最後列出每一句的命中率、誤判成什麼、以及誤觸次數。
 #
 # 用法（要用 pwsh 7，Windows PowerShell 5.1 會把中文顯示成亂碼）：
-#   cd apps\tools
+#   cd local\tools
 #   pwsh .\test_commands.ps1                                   # 預設測 Cloudflare 版
 #   pwsh .\test_commands.ps1 -Package com.guideglasses.aws     # 測 AWS 版
 #

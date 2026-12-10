@@ -10,7 +10,7 @@ Rokid AI 導盲眼鏡系統 —— 統一的多模組 Android 專案。
 **guide-glasses 不修改它們** —— 需要引用時複製過來再重新整合，
 讓原始資料夾保持可供組員繼續開發。
 
-**完整技術文件見 [`../docs/APP_DOCUMENTATION.md`](../docs/APP_DOCUMENTATION.md)** —— 架構、功能、
+**系統架構見 [`../docs/ARCHITECTURE.md`](../docs/ARCHITECTURE.md)** —— 架構、功能、
 哪些功能跑在哪裡、系統流程圖、執行步驟、測試方法、完成度。
 
 分析報告與各功能實作規劃見 [`../docs/`](../docs/README.md)。
@@ -96,7 +96,7 @@ feature/
 
 ## 目前狀態
 
-**完整現況見 [`../docs/STATUS.md`](../docs/STATUS.md)** —— 這裡只列摘要。
+**完整現況見 [`../docs/STATUS_AND_GOALS.md`](../docs/STATUS_AND_GOALS.md)** —— 這裡只列摘要。
 
 已完成：地基（多模組 / Hilt / version catalog）、播報優先級仲裁、
 AI 助理中樞（雙層意圖路由）、STT / TTS、相機（CameraX）、

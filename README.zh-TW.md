@@ -302,7 +302,7 @@ guide_glasses_project_/
 │   │       ├── location.py            /update-location · /current-location（CF 存記憶體／AWS 存 DynamoDB）
 │   │       ├── navigation.py          /walking-route
 │   │       └── translate.py           /translate · /latest-text
-│   ├── tests/                         pytest（36 個；AWS 以 moto 在本機模擬）
+│   ├── tests/                         pytest（73 個；AWS 以 moto 在本機模擬）
 │   ├── deploy/
 │   │   ├── cloudflare/                Cloudflare 版部署
 │   │   │   ├── start-backend.ps1      用 .venv 啟動後端（只聽 127.0.0.1）
@@ -348,17 +348,13 @@ guide_glasses_project_/
 │  ══ 說明文件 docs/ ══════════════════════════════════════════════════
 │
 └── docs/
-    ├── AI導盲眼鏡專題計畫書.pdf · AI導盲眼鏡專題心得.pdf · AI導盲眼鏡操作卡.pdf
-    ├── 目前進度與目標.pdf · 開源AI模型應用組佐證文件.docx
-    ├── APP_DOCUMENTATION.md           眼鏡／手機 App 完整技術文件
-    ├── ARCHITECTURE.md                系統架構
-    ├── DEVICE_FINDINGS.md             裝置實測紀錄（§23：連網版實測）
-    ├── PROVISIONING.md                眼鏡佈建（背景限制）
-    ├── RESTRUCTURE_NOTES.md           2026-09-29 三版重整紀錄
-    ├── DEVELOPER_GUIDE.md · TECHNICAL_NOTES.md · IMPLEMENTATION_PLAN.md
-    ├── ROADMAP.md · STATUS.md · TASKS.md · PRESENTATION.md · README.md
-    ├── proposals/                     導航整合企畫書（地端版、AWS Learner Lab 版）
-    └── archive/                       舊分支 copilot-refactor-ai-assistant 的 patch 與 bundle
+    ├── README.md                      文件索引
+    ├── ARCHITECTURE.md                系統架構圖
+    ├── STATUS_AND_GOALS.md            目前進度與目標
+    ├── CHANGELOG.md                   什麼時候改了什麼
+    ├── FULL_VOICE_PLAN.md             全語音出門計畫書
+    ├── COMPETITION_QA.md              比賽可能被問的問題
+    └── OPEN_SOURCE_AI_EVIDENCE.md     開源 AI 模型應用組佐證文件
 ```
 
 每個版本實際用到的資料夾：
@@ -399,7 +395,7 @@ cd guide_glasses_project_
 ### 2. 端側版
 
 ```bash
-cd edge
+cd backup/edge-v1-local-only
 gradlew.bat assembleDebug
 adb -s <眼鏡序號> install -r -g app/build/outputs/apk/debug/app-debug.apk
 ```
@@ -413,7 +409,7 @@ adb -s <眼鏡序號> install -r -g app/build/outputs/apk/debug/app-debug.apk
 **3-1. 啟動後端與通道**
 
 ```bash
-cd backend
+cd remote
 py -3.12 -m venv .venv
 .venv\Scripts\pip install -r requirements.txt
 copy .env.example .env
@@ -445,10 +441,10 @@ guideglasses.cloudflare.apiKey=<和 GUIDEGLASSES_API_KEY 相同>
 guideglasses.cloudflare.photoEndpoint=http://127.0.0.1:8100
 ```
 
-用 Android Studio 開啟 **`apps` 資料夾**（在 Build Variants 選 `cloudflareDebug`），或用指令建置：
+用 Android Studio 開啟 **`local` 資料夾**（在 Build Variants 選 `cloudflareDebug`），或用指令建置：
 
 ```bash
-cd apps
+cd local
 gradlew.bat :app:assembleCloudflareDebug :companion:companion-app:assembleCloudflareDebug
 ```
 
@@ -485,7 +481,7 @@ adb -s <手機序號> install -r companion/companion-app/build/outputs/apk/cloud
 
 1. **解除背景限制並開啟自動校時**。背景限制**不是設一次就好**：每次安裝 App（約 11 秒後）與每次眼鏡開機，系統都會改回去，
    所以裝完等 15 秒、每次開機後都要再執行第一行（套件名稱依版本換成 `com.guideglasses`、`.cloudflare` 或 `.aws`，
-   見 [`docs/DEVICE_FINDINGS.md`](docs/DEVICE_FINDINGS.md) §23.1）：
+   見 [`docs/STATUS_AND_GOALS.md`](docs/STATUS_AND_GOALS.md)）：
    ```bash
    adb -s <眼鏡序號> shell cmd appops set com.guideglasses.cloudflare RUN_ANY_IN_BACKGROUND allow
    ```
@@ -517,11 +513,11 @@ adb -s <手機序號> install -r companion/companion-app/build/outputs/apk/cloud
 ## 測試
 
 ```bash
-cd apps && gradlew.bat test            # 423 個單元測試
+cd local && gradlew.bat test            # 423 個單元測試
 ```
 
 ```bash
-cd backend && .venv\Scripts\python -m pytest   # 36 個測試（AWS 在本機模擬）
+cd remote && .venv\Scripts\python -m pytest   # 73 個測試（AWS 在本機模擬）
 ```
 
 debug 版可以用 `adb` 廣播直接觸發任何功能，不必對眼鏡說話（AWS 版把 `cloudflare` 換成 `aws`）：
@@ -565,11 +561,9 @@ adb shell am broadcast -a com.guideglasses.cloudflare.DEBUG --es cmd DETECT_OBST
 
 ## 文件
 
-- [操作卡（PDF）](docs/AI導盲眼鏡操作卡.pdf) · [專題計畫書（PDF）](docs/AI導盲眼鏡專題計畫書.pdf) · [專題心得（PDF）](docs/AI導盲眼鏡專題心得.pdf) · [目前進度與目標（PDF）](docs/目前進度與目標.pdf)
-- [導航整合企畫書：地端版（PDF）](docs/proposals/導盲眼鏡_導航整合企畫書_地端版.pdf) · [AWS Learner Lab 版（PDF）](docs/proposals/導盲眼鏡_導航整合企畫書_AWS_Learner_Lab版.pdf)
-- [系統架構](docs/ARCHITECTURE.md) · [裝置實測紀錄](docs/DEVICE_FINDINGS.md) · [眼鏡佈建](docs/PROVISIONING.md) · [開發者指南](docs/DEVELOPER_GUIDE.md)
+- [文件索引](docs/README.md) · [系統架構圖](docs/ARCHITECTURE.md) · [目前進度與目標](docs/STATUS_AND_GOALS.md) · [變更紀錄](docs/CHANGELOG.md)
+- [全語音出門計畫書](docs/FULL_VOICE_PLAN.md) · [比賽問答](docs/COMPETITION_QA.md) · [開源 AI 模型應用組佐證文件](docs/OPEN_SOURCE_AI_EVIDENCE.md)
 - [後端說明](remote/README.md) · [Cloudflare 通道部署](remote/deploy/cloudflare/README.md) · [AWS Lambda 部署](remote/deploy/aws/README.md) · [人臉註冊工具](local/tools/README.md)
-- [2026-09-29 三版重整紀錄](docs/RESTRUCTURE_NOTES.md)
 
 ## 授權
 

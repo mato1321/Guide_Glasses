@@ -302,7 +302,7 @@ guide_glasses_project_/
 │   │       ├── location.py            /update-location · /current-location (CF in memory / AWS in DynamoDB)
 │   │       ├── navigation.py          /walking-route
 │   │       └── translate.py           /translate · /latest-text
-│   ├── tests/                         pytest (36 tests; AWS mocked locally with moto)
+│   ├── tests/                         pytest (73 tests; AWS mocked locally with moto)
 │   ├── deploy/
 │   │   ├── cloudflare/                Cloudflare edition deployment
 │   │   │   ├── start-backend.ps1      Starts the backend from .venv (listens on 127.0.0.1 only)
@@ -347,18 +347,14 @@ guide_glasses_project_/
 │
 │  ══ docs/: documentation ════════════════════════════════════════
 │
-└── docs/
-    ├── AI導盲眼鏡專題計畫書.pdf · AI導盲眼鏡專題心得.pdf · AI導盲眼鏡操作卡.pdf   (project plan, reflections, quick-start card)
-    ├── 目前進度與目標.pdf · 開源AI模型應用組佐證文件.docx                      (status report, competition evidence)
-    ├── APP_DOCUMENTATION.md           Full technical documentation of the glasses/phone apps
-    ├── ARCHITECTURE.md                Architecture
-    ├── DEVICE_FINDINGS.md             Device findings (§23: networked editions)
-    ├── PROVISIONING.md                Glasses provisioning (background restriction)
-    ├── RESTRUCTURE_NOTES.md           2026-09-29 three-edition restructure
-    ├── DEVELOPER_GUIDE.md · TECHNICAL_NOTES.md · IMPLEMENTATION_PLAN.md
-    ├── ROADMAP.md · STATUS.md · TASKS.md · PRESENTATION.md · README.md
-    ├── proposals/                     Navigation-integration proposals (on-premises and AWS Learner Lab)
-    └── archive/                       Patches and bundle of the old copilot-refactor-ai-assistant branch
+└── docs/                            (in Traditional Chinese)
+    ├── README.md                      Index
+    ├── ARCHITECTURE.md                Architecture diagrams
+    ├── STATUS_AND_GOALS.md            Current status and goals
+    ├── CHANGELOG.md                   What changed when
+    ├── FULL_VOICE_PLAN.md             Plan: door-to-door, voice-only
+    ├── COMPETITION_QA.md              Likely competition questions
+    └── OPEN_SOURCE_AI_EVIDENCE.md     Open-source AI category evidence
 ```
 
 Which folders each edition uses:
@@ -399,7 +395,7 @@ signs with the same key and can install over each other's builds without uninsta
 ### 2. Offline edition
 
 ```bash
-cd edge
+cd backup/edge-v1-local-only
 gradlew.bat assembleDebug
 adb -s <glasses-serial> install -r -g app/build/outputs/apk/debug/app-debug.apk
 ```
@@ -413,7 +409,7 @@ adb -s <glasses-serial> install -r -g app/build/outputs/apk/debug/app-debug.apk
 **3-1. Start the backend and tunnel**
 
 ```bash
-cd backend
+cd remote
 py -3.12 -m venv .venv
 .venv\Scripts\pip install -r requirements.txt
 copy .env.example .env
@@ -446,10 +442,10 @@ guideglasses.cloudflare.apiKey=<same value as GUIDEGLASSES_API_KEY>
 guideglasses.cloudflare.photoEndpoint=http://127.0.0.1:8100
 ```
 
-Open the **`apps` folder** in Android Studio (choose `cloudflareDebug` under Build Variants), or build from the command line:
+Open the **`local` folder** in Android Studio (choose `cloudflareDebug` under Build Variants), or build from the command line:
 
 ```bash
-cd apps
+cd local
 gradlew.bat :app:assembleCloudflareDebug :companion:companion-app:assembleCloudflareDebug
 ```
 
@@ -486,7 +482,7 @@ See [`remote/deploy/aws/README.md`](remote/deploy/aws/README.md) for the full st
 
 1. **Lift the background restriction and enable automatic time.** The background setting does **not** stick: the system resets it about
    11 seconds after every install and on every reboot, so run the first command again 15 seconds after installing and after each reboot
-   (use `com.guideglasses`, `.cloudflare` or `.aws` for the edition; see [`docs/DEVICE_FINDINGS.md`](docs/DEVICE_FINDINGS.md) §23.1):
+   (use `com.guideglasses`, `.cloudflare` or `.aws` for the edition; see [`docs/STATUS_AND_GOALS.md`](docs/STATUS_AND_GOALS.md)):
    ```bash
    adb -s <glasses-serial> shell cmd appops set com.guideglasses.cloudflare RUN_ANY_IN_BACKGROUND allow
    ```
@@ -519,11 +515,11 @@ The phone and the glasses **must point to the same backend**, or the glasses can
 ## Testing
 
 ```bash
-cd apps && gradlew.bat test            # 423 unit tests
+cd local && gradlew.bat test            # 423 unit tests
 ```
 
 ```bash
-cd backend && .venv\Scripts\python -m pytest   # 36 tests (AWS mocked locally)
+cd remote && .venv\Scripts\python -m pytest   # 73 tests (AWS mocked locally)
 ```
 
 Debug builds accept `adb` broadcasts that trigger any feature without speaking (replace `cloudflare` with `aws` for the AWS edition):
@@ -567,11 +563,9 @@ To measure voice-command detection rates on the glasses, use `local/tools/test_c
 
 ## Documentation
 
-- Chinese PDFs: [quick-start card](docs/AI導盲眼鏡操作卡.pdf) · [project plan](docs/AI導盲眼鏡專題計畫書.pdf) · [reflections](docs/AI導盲眼鏡專題心得.pdf) · [status and goals](docs/目前進度與目標.pdf)
-- Navigation-integration proposals (Chinese PDFs): [on-premises](docs/proposals/導盲眼鏡_導航整合企畫書_地端版.pdf) · [AWS Learner Lab](docs/proposals/導盲眼鏡_導航整合企畫書_AWS_Learner_Lab版.pdf)
-- [Architecture](docs/ARCHITECTURE.md) · [Device findings](docs/DEVICE_FINDINGS.md) · [Glasses provisioning](docs/PROVISIONING.md) · [Developer guide](docs/DEVELOPER_GUIDE.md)
+- (Chinese) [Index](docs/README.md) · [Architecture](docs/ARCHITECTURE.md) · [Status and goals](docs/STATUS_AND_GOALS.md) · [Changelog](docs/CHANGELOG.md)
+- (Chinese) [Door-to-door voice-only plan](docs/FULL_VOICE_PLAN.md) · [Competition Q&A](docs/COMPETITION_QA.md) · [Open-source AI category evidence](docs/OPEN_SOURCE_AI_EVIDENCE.md)
 - [Backend](remote/README.md) · [Cloudflare Tunnel deployment](remote/deploy/cloudflare/README.md) · [AWS Lambda deployment](remote/deploy/aws/README.md) · [Face enrollment tool](local/tools/README.md)
-- [Restructure notes, 2026-09-29 (Chinese)](docs/RESTRUCTURE_NOTES.md)
 
 ## License
 

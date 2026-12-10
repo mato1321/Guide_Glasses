@@ -1,7 +1,7 @@
 """共用金鑰驗證（main.py 的 require_api_key）。
 
 跑法：
-    cd backend
+    cd remote
     .venv\\Scripts\\python -m pip install -r requirements-dev.txt
     .venv\\Scripts\\python -m pytest
 """

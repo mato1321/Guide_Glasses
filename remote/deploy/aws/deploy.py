@@ -1,7 +1,7 @@
 """
 部署 AWS Lambda 版後端（AWS Academy Learner Lab，預設 us-west-2）。
 
-    cd backend
+    cd remote
     .venv\\Scripts\\python deploy\\aws\\build_lambda.py        # 先打包
     .venv\\Scripts\\python deploy\\aws\\deploy.py deploy       # 建立或更新
     .venv\\Scripts\\python deploy\\aws\\deploy.py status       # 看目前狀態與網址

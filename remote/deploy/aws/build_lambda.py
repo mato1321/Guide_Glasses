@@ -1,7 +1,7 @@
 """
 打包 AWS Lambda 的部署 zip（Python 3.12、x86_64）。
 
-    cd backend
+    cd remote
     .venv\\Scripts\\python deploy\\aws\\build_lambda.py
 
 產出 remote/build/lambda.zip（build/ 不進版控）。

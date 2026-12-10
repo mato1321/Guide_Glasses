@@ -155,7 +155,7 @@ pwsh .\test_commands.ps1 -Only "這是誰","唸給我聽" -Reps 5
 > ⚠️ 要用 **pwsh 7**。Windows PowerShell 5.1 會把中文提示顯示成亂碼。
 >
 > ⚠️ 跑之前背景限制要先解除，否則測到一半 App 會被系統回收
-> （腳本會先檢查，沒解除會直接擋下來）。見 [`../../docs/PROVISIONING.md`](../../docs/PROVISIONING.md)。
+> （腳本會先檢查，沒解除會直接擋下來）。見根目錄 [`README.zh-TW.md`](../../README.zh-TW.md)〈第一次使用〉。
 
 ### 結果怎麼用
 

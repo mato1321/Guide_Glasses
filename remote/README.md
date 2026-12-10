@@ -39,7 +39,7 @@ OCR 長文備援、LLM 意圖解析）。原則見 `docs/LATENCY_PLAN.md`：
 ## 本地怎麼跑
 
 ```bash
-cd backend
+cd remote
 python -m venv .venv
 
 # Windows
