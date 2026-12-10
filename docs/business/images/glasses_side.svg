@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="360" viewBox="0 0 1080 360" font-family="Noto Sans CJK TC, sans-serif">
+<rect width="1080" height="360" fill="#f4f8fc"/>
+<defs><pattern id="g" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#dde7f1" stroke-width="1"/></pattern>
+<marker id="a" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f4e79"/></marker>
+<marker id="b" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" fill="#1f4e79"/></marker></defs>
+<rect width="1080" height="360" fill="url(#g)"/>
+<text x="20" y="32" font-size="20" font-weight="bold" fill="#1f4e79">藍圖 2：眼鏡側視圖</text>
+<path d="M120 160 L170 150 L760 175 Q820 180 840 240" fill="none" stroke="#333" stroke-width="16" stroke-linecap="round"/>
+<path d="M120 160 L170 150 L760 175 Q820 180 840 240" fill="none" stroke="#cfd8e3" stroke-width="12" stroke-linecap="round"/>
+<rect x="100" y="130" width="40" height="110" rx="8" fill="#9ecae1" stroke="#333"/>
+<rect x="96" y="118" width="34" height="22" rx="4" fill="#2c3e50"/><circle cx="104" cy="129" r="6" fill="#5dade2"/>
+<path d="M100 129 L30 160 M100 129 L30 100" stroke="#5dade2" stroke-dasharray="5,4"/>
+<circle cx="330" cy="172" r="13" fill="#c0392b" opacity="0.85"/>
+<rect x="470" y="168" width="70" height="20" rx="3" fill="#27ae60"/>
+<rect x="560" y="166" width="22" height="22" rx="3" fill="#8e44ad"/>
+<path d="M840 240 Q850 290 880 320" fill="none" stroke="#555" stroke-width="4"/>
+<circle cx="110" cy="129" r="3" fill="#c0392b"/><line x1="110" y1="129" x2="60" y2="80" stroke="#c0392b" stroke-width="1"/><text x="66" y="85" font-size="13" text-anchor="start" fill="#222" font-weight="normal">相機＋ToF（前重心約 8 g）</text>
+<circle cx="330" cy="172" r="3" fill="#c0392b"/><line x1="330" y1="172" x2="300" y2="250" stroke="#c0392b" stroke-width="1"/><text x="306" y="255" font-size="13" text-anchor="start" fill="#222" font-weight="normal">骨傳導振子（鏡腳約 1/3 處）</text>
+<circle cx="505" cy="178" r="3" fill="#c0392b"/><line x1="505" y1="178" x2="470" y2="250" stroke="#c0392b" stroke-width="1"/><text x="476" y="255" font-size="13" text-anchor="start" fill="#222" font-weight="normal">小板</text>
+<circle cx="571" cy="177" r="3" fill="#c0392b"/><line x1="571" y1="177" x2="600" y2="250" stroke="#c0392b" stroke-width="1"/><text x="606" y="255" font-size="13" text-anchor="start" fill="#222" font-weight="normal">按鍵</text>
+<text x="885" y="335" font-size="13" text-anchor="start" fill="#222" font-weight="normal">線 → 衣夾 → 口袋主機</text>
+<text x="480" y="300" font-size="13" text-anchor="middle" fill="#555" font-weight="normal">側視圖：前後配重平衡，避免滑落；鏡腳尾端可加矽膠耳勾</text>
+</svg>

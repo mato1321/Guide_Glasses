@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="440" viewBox="0 0 860 440" font-family="Noto Sans CJK TC, sans-serif">
+<rect width="860" height="440" fill="#f4f8fc"/>
+<defs><pattern id="g" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#dde7f1" stroke-width="1"/></pattern>
+<marker id="a" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f4e79"/></marker>
+<marker id="b" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" fill="#1f4e79"/></marker></defs>
+<rect width="860" height="440" fill="url(#g)"/>
+<text x="20" y="32" font-size="20" font-weight="bold" fill="#1f4e79">藍圖 3：口袋主機（正視）</text>
+<rect x="160" y="70" width="440" height="280" rx="24" fill="#dfe6ee" stroke="#333" stroke-width="2"/>
+<rect x="190" y="95" width="250" height="130" rx="6" fill="#27ae60" opacity="0.85"/>
+<text x="315" y="165" font-size="14" text-anchor="middle" fill="#fff" font-weight="bold">RK3588S 主板（約 90×60 mm）</text>
+<rect x="455" y="95" width="120" height="55" rx="5" fill="#2980b9"/><text x="515" y="128" font-size="14" text-anchor="middle" fill="#fff" font-weight="normal">4G LTE</text>
+<rect x="455" y="160" width="120" height="55" rx="5" fill="#8e44ad"/><text x="515" y="193" font-size="14" text-anchor="middle" fill="#fff" font-weight="normal">GNSS</text>
+<rect x="190" y="245" width="385" height="80" rx="10" fill="#f39c12"/><text x="382" y="291" font-size="14" text-anchor="middle" fill="#fff" font-weight="bold">21700 電池 ×2（約 10,000 mAh）＋BMS</text>
+<circle cx="740" cy="150" r="42" fill="#e74c3c" stroke="#333" stroke-width="2"/><text x="740" y="156" font-size="16" text-anchor="middle" fill="#fff" font-weight="bold">求救</text>
+<text x="740" y="215" font-size="13" text-anchor="middle" fill="#222" font-weight="normal">外殼正面右上：</text>
+<text x="740" y="235" font-size="13" text-anchor="middle" fill="#222" font-weight="normal">大顆求救鍵（凸起）</text>
+<rect x="140" y="140" width="22" height="26" rx="4" fill="#555"/><text x="130" y="150" font-size="13" text-anchor="end" fill="#222" font-weight="normal">USB-C 接眼鏡</text>
+<rect x="140" y="190" width="22" height="26" rx="4" fill="#555"/><text x="130" y="200" font-size="13" text-anchor="end" fill="#222" font-weight="normal">USB-C 充電</text>
+<rect x="140" y="240" width="22" height="18" rx="4" fill="#333"/><text x="130" y="253" font-size="13" text-anchor="end" fill="#222" font-weight="normal">電源鍵（長按 3 秒）</text>
+<line x1="160" y1="375" x2="600" y2="375" stroke="#1f4e79" stroke-width="1.5" marker-start="url(#b)" marker-end="url(#a)"/><text x="380.0" y="395.0" font-size="13" text-anchor="middle" fill="#1f4e79" font-weight="normal">約 110 mm</text>
+<line x1="630" y1="70" x2="630" y2="350" stroke="#1f4e79" stroke-width="1.5" marker-start="url(#b)" marker-end="url(#a)"/><text x="672.0" y="320.0" font-size="13" text-anchor="middle" fill="#1f4e79" font-weight="normal">約 70 mm</text>
+<text x="380" y="420" font-size="13" text-anchor="middle" fill="#555" font-weight="normal">厚度約 32 mm；背面夾子可夾腰帶；鋁散熱片＋小風扇；天線朝上</text>
+</svg>
