@@ -42,18 +42,10 @@ flowchart LR
 ## 2. 三個版本
 
 ```mermaid
-flowchart TB
-  subgraph E["端側版（backup/edge-v1-local-only，凍結）"]
-    E1["眼鏡 App「導盲眼鏡」<br/>只用眼鏡，沒有 LLM、沒有公車"]
-  end
-  subgraph C["Cloudflare 版（主力）"]
-    C1["眼鏡「導盲眼鏡 CF」"] --> C2["Cloudflare 臨時通道"] --> C3["家中電腦 FastAPI :8001"]
-    C4["手機「導盲定位 CF」"] -.->|":8765 直連"| C1
-  end
-  subgraph A["AWS 版"]
-    A1["眼鏡「導盲眼鏡 AWS」"] --> A2["Lambda Function URL"] --> A3["Lambda（FastAPI＋Mangum）"] --> A4[("DynamoDB")]
-    A5["手機「導盲定位 AWS」"] -.->|":8766 直連"| A1
-  end
+flowchart LR
+  E1["端側版（凍結）<br/>眼鏡「導盲眼鏡」<br/>只用眼鏡，沒有 LLM、沒有公車"]
+  C4["Cloudflare 版<br/>手機「導盲定位 CF」"] -.->|":8765 直連"| C1["眼鏡「導盲眼鏡 CF」"] --> C2["Cloudflare 臨時通道"] --> C3["家中電腦<br/>FastAPI :8001"]
+  A5["AWS 版<br/>手機「導盲定位 AWS」"] -.->|":8766 直連"| A1["眼鏡「導盲眼鏡 AWS」"] --> A2["Lambda Function URL"] --> A3["Lambda<br/>FastAPI＋Mangum"] --> A4[("DynamoDB")]
 ```
 
 - Cloudflare 版和 AWS 版的 App 是同一份程式，用 Gradle `productFlavors`（`cloudflare`、`aws`）分開建置，套件名稱不同，可以同時裝。
@@ -71,7 +63,7 @@ flowchart TB
 ## 3. 眼鏡內部：一句話從聽到到說出
 
 ```mermaid
-flowchart LR
+flowchart TB
   MIC["麥克風"] --> KWS["語音指令偵測<br/>sherpa-onnx KWS<br/>20 句固定指令"]
   TP["觸控板點一下"] --> ASR["串流語音辨識<br/>zipformer 中文"]
   KWS -->|"「我要說話」"| ASR
@@ -220,7 +212,7 @@ AWS 版較慢是因為 Learner Lab 只能用美國區域，查 TDX 和 Google �
 ## 8. 安全與隱私設計
 
 ```mermaid
-flowchart LR
+flowchart TB
   F["人臉照片"] -->|只在家用註冊工具上傳| REG["local/tools/face_enroll_server.py"]
   REG -->|"同步人臉"| G["眼鏡"]
   G -->|"512 維特徵，AES-GCM 加密<br/>金鑰在 Android Keystore"| DB[("眼鏡本機資料庫")]

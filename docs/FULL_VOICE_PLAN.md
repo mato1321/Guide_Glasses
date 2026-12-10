@@ -96,6 +96,8 @@
 gantt
   dateFormat YYYY-MM-DD
   title 全語音出門計畫
+  axisFormat %Y-%m
+  tickInterval 1month
   section 第一階段：完整搭車
   常用地點、回程（A1、A7）       :a1, 2026-12-14, 10d
   下車提醒（A2）                 :a2, after a1, 14d
