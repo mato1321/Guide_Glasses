@@ -15,7 +15,7 @@
 | [`PRESENTATION.md`](PRESENTATION.md) | 簡報素材：手機 → 眼鏡的移植實錄，含七次靜默失敗 |
 | [`TASKS.md`](TASKS.md) ← 可勾選的清單 |
 | **哪個功能放眼鏡／手機／雲端、為什麼** | [`ARCHITECTURE.md`](ARCHITECTURE.md) ← 分層決策，含 7 張 Mermaid 圖 |
-| **執行 / 測試 App** | [`../guide-glasses/DOCUMENTATION.md`](../guide-glasses/DOCUMENTATION.md) |
+| **執行 / 測試 App** | [`APP_DOCUMENTATION.md`](APP_DOCUMENTATION.md) |
 | **實作某個功能 / 了解它怎麼運作** | [`IMPLEMENTATION_PLAN.md`](IMPLEMENTATION_PLAN.md) ← 含 Mermaid 圖與整合步驟 |
 | 了解技術選型與硬體限制 | [`TECHNICAL_NOTES.md`](TECHNICAL_NOTES.md) |
 | 知道接下來要做什麼、卡在哪 | [`ROADMAP.md`](ROADMAP.md) |

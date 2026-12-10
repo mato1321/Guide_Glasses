@@ -159,7 +159,7 @@ bounding box 表達力不足，建議改用 segmentation。
 
 **需要校正**：`FaceDistanceEstimator` 預設水平視角 66 度是手機廣角鏡的概略值，
 **Rokid Glasses 的實際視角官方未載明**。校正方式見
-[`../guide-glasses/DOCUMENTATION.md`](../guide-glasses/DOCUMENTATION.md) §6.4。
+[`APP_DOCUMENTATION.md`](APP_DOCUMENTATION.md) §6.4。
 
 ---
 

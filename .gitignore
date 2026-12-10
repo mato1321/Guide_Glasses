@@ -85,7 +85,7 @@ recording_*.m4a
 **/face_database/
 
 # 助理的長期記憶（使用者的名字、住處等個資）
-backend/data/
+remote/data/
 
 # 注意：不要用 *.json / *.png / *.jpg 這類全域規則，
 # 會誤擋 google-services.json 與 Android res/drawable 資源。
@@ -93,10 +93,10 @@ backend/data/
 # ===== glasses-project 三版結構（2026-09-29 重整）=====
 # 共用資料夾：人臉照片是生物特徵，模型母本太大且部分無授權轉散布。
 # 只有 SHA256 清單與說明進版控，實體檔案留在本機。
-shared/faces/
-shared/models/*
-!shared/models/SHA256SUMS.txt
-!shared/models/README.md
+local/shared/faces/
+local/shared/models/*
+!local/shared/models/SHA256SUMS.txt
+!local/shared/models/README.md
 # 備份區裡的本機設定、APK 成品與人臉照片不進版控
 backup/local-configs/
 backup/apk/

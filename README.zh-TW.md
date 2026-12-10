@@ -16,9 +16,9 @@ Guide Glasses 把 **Rokid 智慧眼鏡**變成視障者的語音助理。
 
 | 版本 | 眼鏡 App | 手機 App | 後端 | 使用時要開著 | 狀態 |
 |---|---|---|---|---|---|
-| **端側版（地端）** | `edge/`，「導盲眼鏡」 | 無 | 無 | 只有眼鏡 | 凍結，保留作為對照 |
-| **Cloudflare 版** | `apps/`，「導盲眼鏡 CF」 | 「導盲定位 CF」 | 家中電腦上的 FastAPI ＋ Cloudflare 通道 | 電腦、後端、通道 | **主力版本，已實測** |
-| **AWS 版** | `apps/`，「導盲眼鏡 AWS」 | 「導盲定位 AWS」 | AWS Lambda ＋ Function URL ＋ DynamoDB | AWS Academy Learner Lab | **已部署並在眼鏡上實測** |
+| **端側版（地端）** | `backup/edge-v1-local-only/`，「導盲眼鏡」 | 無 | 無 | 只有眼鏡 | 凍結，保留作為對照 |
+| **Cloudflare 版** | `local/`，「導盲眼鏡 CF」 | 「導盲定位 CF」 | 家中電腦上的 FastAPI ＋ Cloudflare 通道 | 電腦、後端、通道 | **主力版本，已實測** |
+| **AWS 版** | `local/`，「導盲眼鏡 AWS」 | 「導盲定位 AWS」 | AWS Lambda ＋ Function URL ＋ DynamoDB | AWS Academy Learner Lab | **已部署並在眼鏡上實測** |
 
 - 三個版本的**離線功能完全相同**，差別只在需要網路的那一半由誰處理。
 - Cloudflare 版與 AWS 版的 App 是**同一份程式**（Gradle productFlavors），後端也是**同一份程式**。
@@ -211,11 +211,11 @@ sequenceDiagram
 | 意圖解析、聊天 | OpenAI `gpt-4o-mini` | 雲端 | OpenAI 條款 |
 | 公車號碼文字辨識 | Google Cloud Vision | 雲端 | Google Cloud 條款 |
 
-模型來源與 SHA-256 校驗碼見 [`shared/models/README.md`](shared/models/README.md)。
+模型來源與 SHA-256 校驗碼見 [`local/shared/models/README.md`](local/shared/models/README.md)。
 
 ## 專案結構
 
-依版本分組。標示「（不進版控）」的只存在自己的電腦上，clone 下來不會有，要自己準備。
+分成四個資料夾：`local/`（本地端：眼鏡與手機 App）、`remote/`（遠端：後端）、`backup/`（以前的備份版本）、`docs/`（說明文件）。標示「（不進版控）」的只存在自己的電腦上，clone 下來不會有，要自己準備。
 
 ```
 guide_glasses_project_/
@@ -224,24 +224,9 @@ guide_glasses_project_/
 ├── LICENSE                            MIT
 ├── .gitignore · .gitattributes
 │
-│  ══ 端側版（地端）：只用眼鏡，不需要網路、沒有後端 ═══════════════════
+│  ══ 本地端 local/：眼鏡 App 與手機 App（Cloudflare 版＋AWS 版共用） ═════════════
 │
-├── edge/                              獨立的 Android 專案（凍結，= tag v1-local-only，保留作為對照）
-│   ├── app/                           眼鏡 App「導盲眼鏡」（com.guideglasses）
-│   ├── core/                          core-domain · core-common · core-database
-│   ├── ai/                            ai-asr-offline · ai-tts-offline · ai-speech · ai-agent
-│   │                                  ai-vision · ai-face · ai-ocr · ai-translate
-│   ├── glasses/                       glasses-camerax · glasses-sensors
-│   ├── feature/feature-assistant/
-│   ├── tools/
-│   ├── README.md · DOCUMENTATION.md · Gradle 設定（gradlew.bat、settings.gradle.kts…）
-│   ├── local.properties               （不進版控）Android SDK 路徑
-│   └── ai/ai-asr-offline/src/main/assets/kws/、zh/
-│                                      （不進版控）語音指令與語音辨識模型
-│
-│  ══ Cloudflare 版＋AWS 版：共用同一份 Android 程式 ══════════════════
-│
-├── apps/
+├── local/
 │   ├── app/                           眼鏡 App「導盲眼鏡 CF／AWS」
 │   │   ├── src/main/kotlin/com/guideglasses/      兩版共用的全部程式
 │   │   │   ├── MainActivity.kt                    畫面（沒有按鈕）、觸控板點一下、開發用廣播
@@ -289,19 +274,23 @@ guide_glasses_project_/
 │   │   ├── face_enroll_server.py      人臉註冊工具：瀏覽器上傳照片，眼鏡來同步
 │   │   ├── test_commands.ps1          語音指令偵測率測試
 │   │   └── README.md
-│   ├── README.md · DOCUMENTATION.md · Gradle 設定（gradlew.bat、settings.gradle.kts…）
+│   ├── shared/                        模型 SHA256 清單、人臉註冊照片（眼鏡端用）
+│   │   ├── README.md
+│   │   ├── models/                    README.md · SHA256SUMS.txt（模型母本本身不進版控）
+│   │   └── faces/                     （不進版控）人臉註冊照片
+│   ├── README.md · Gradle 設定（gradlew.bat、settings.gradle.kts…）
 │   ├── keystore.properties.example    共用簽章設定範本
 │   ├── keystore.properties            （不進版控）共用簽章
 │   ├── local.properties               （不進版控）兩版各自的後端網址與金鑰
 │   └── ai/ai-asr-offline/src/main/assets/kws/、zh/
 │                                      （不進版控）語音指令與語音辨識模型
 │
-│  ══ 後端：Cloudflare 版與 AWS 版共用同一份程式 ═══════════════════
+│  ══ 遠端 remote/：後端（Cloudflare 版與 AWS 版共用） ════════════════════════
 │
-├── backend/
+├── remote/
 │   ├── app/                           FastAPI
 │   │   ├── main.py                    金鑰驗證、/route（LLM）、/health、/ws（目前只回聲）
-│   │   ├── config.py                  設定（路徑一律以 backend/ 為準）
+│   │   ├── config.py                  設定（路徑一律以 remote/ 為準）
 │   │   ├── llm.py                     OpenAI 意圖解析、修正地名、提示詞、後端工具的查詢流程
 │   │   ├── assistant_tools.py         助理在後端做完的工具：天氣、新聞、網頁搜尋、記憶
 │   │   ├── assistant_memory.py        助理的長期記憶（Cloudflare 版存檔案、AWS 版存 DynamoDB）
@@ -335,40 +324,52 @@ guide_glasses_project_/
 │   ├── debug/                         （不進版控）確認公車時存下的辨識畫面
 │   └── build/                         （不進版控）AWS 部署包 lambda.zip
 │
-│  ══ 共用的資料與文件 ═════════════════════════════════════════
+│  ══ 備份 backup/：以前的版本 ════════════════════════════════════════════
 │
-├── shared/
-│   ├── README.md
-│   ├── models/                        README.md · SHA256SUMS.txt（模型母本本身不進版控）
-│   └── faces/                         （不進版控）人臉註冊照片
-├── docs/
-│   ├── AI導盲眼鏡專題計畫書.pdf · AI導盲眼鏡專題心得.pdf · AI導盲眼鏡操作卡.pdf
-│   ├── 目前進度與目標.pdf · 開源AI模型應用組佐證文件.docx
-│   ├── ARCHITECTURE.md                系統架構
-│   ├── DEVICE_FINDINGS.md             裝置實測紀錄（§23：連網版實測）
-│   ├── PROVISIONING.md                眼鏡佈建（背景限制）
-│   ├── RESTRUCTURE_NOTES.md           2026-09-29 三版重整紀錄
-│   ├── DEVELOPER_GUIDE.md · TECHNICAL_NOTES.md · IMPLEMENTATION_PLAN.md
-│   ├── ROADMAP.md · STATUS.md · TASKS.md · PRESENTATION.md · README.md
-│   ├── proposals/                     導航整合企畫書（地端版、AWS Learner Lab 版）
-│   └── archive/                       舊分支 copilot-refactor-ai-assistant 的 patch 與 bundle
-└── backup/                            整理前的原始檔案，原封不動保留
-    ├── github-v1-local-only/          組員原型：AI_Assistant · Audio_Navigation · Face_Recognition
-    │                                  Obstacle_Recognition · Text_Recognition
-    ├── apk/                           （不進版控）正式端側版的 APK
-    ├── local-configs/                 （不進版控）重整前的本機設定
-    └── local-faces/                   （不進版控）從組員原型移出的人臉照片
+├── backup/                            以前的備份版本（不再更新，保留作為對照）
+│   ├── edge-v1-local-only/            獨立的 Android 專案（凍結，= tag v1-local-only，保留作為對照）
+│   │   ├── app/                           眼鏡 App「導盲眼鏡」（com.guideglasses）
+│   │   ├── core/                          core-domain · core-common · core-database
+│   │   ├── ai/                            ai-asr-offline · ai-tts-offline · ai-speech · ai-agent
+│   │   │                                  ai-vision · ai-face · ai-ocr · ai-translate
+│   │   ├── glasses/                       glasses-camerax · glasses-sensors
+│   │   ├── feature/feature-assistant/
+│   │   ├── tools/
+│   │   ├── README.md · DOCUMENTATION.md · Gradle 設定（gradlew.bat、settings.gradle.kts…）
+│   │   ├── local.properties               （不進版控）Android SDK 路徑
+│   │   └── ai/ai-asr-offline/src/main/assets/kws/、zh/
+│   │                                      （不進版控）語音指令與語音辨識模型
+│   ├── github-v1-local-only/          組員原型：AI_Assistant · Audio_Navigation · Face_Recognition
+│   │                                  Obstacle_Recognition · Text_Recognition
+│   ├── apk/                           （不進版控）正式端側版的 APK
+│   ├── local-configs/                 （不進版控）重整前的本機設定
+│   └── local-faces/                   （不進版控）從組員原型移出的人臉照片
+│
+│  ══ 說明文件 docs/ ══════════════════════════════════════════════════
+│
+└── docs/
+    ├── AI導盲眼鏡專題計畫書.pdf · AI導盲眼鏡專題心得.pdf · AI導盲眼鏡操作卡.pdf
+    ├── 目前進度與目標.pdf · 開源AI模型應用組佐證文件.docx
+    ├── APP_DOCUMENTATION.md           眼鏡／手機 App 完整技術文件
+    ├── ARCHITECTURE.md                系統架構
+    ├── DEVICE_FINDINGS.md             裝置實測紀錄（§23：連網版實測）
+    ├── PROVISIONING.md                眼鏡佈建（背景限制）
+    ├── RESTRUCTURE_NOTES.md           2026-09-29 三版重整紀錄
+    ├── DEVELOPER_GUIDE.md · TECHNICAL_NOTES.md · IMPLEMENTATION_PLAN.md
+    ├── ROADMAP.md · STATUS.md · TASKS.md · PRESENTATION.md · README.md
+    ├── proposals/                     導航整合企畫書（地端版、AWS Learner Lab 版）
+    └── archive/                       舊分支 copilot-refactor-ai-assistant 的 patch 與 bundle
 ```
 
 每個版本實際用到的資料夾：
 
 | | 端側版 | Cloudflare 版 | AWS 版 |
 |---|---|---|---|
-| 眼鏡 App | `edge/` | `apps/`，建置 `cloudflareDebug` | `apps/`，建置 `awsDebug` |
-| 手機 App | 沒有 | `apps/companion/`（cloudflare） | `apps/companion/`（aws） |
-| 後端程式 | 沒有 | `backend/app/` | `backend/app/`＋`lambda_handler.py` |
-| 部署 | — | `backend/deploy/cloudflare/` | `backend/deploy/aws/` |
-| 金鑰設定 | — | `backend/.env`、`guideglasses.cloudflare.*` | `backend/.env.aws`、`guideglasses.aws.*` |
+| 眼鏡 App | `backup/edge-v1-local-only/` | `local/`，建置 `cloudflareDebug` | `local/`，建置 `awsDebug` |
+| 手機 App | 沒有 | `local/companion/`（cloudflare） | `local/companion/`（aws） |
+| 後端程式 | 沒有 | `remote/app/` | `remote/app/`＋`lambda_handler.py` |
+| 部署 | — | `remote/deploy/cloudflare/` | `remote/deploy/aws/` |
+| 金鑰設定 | — | `remote/.env`、`guideglasses.cloudflare.*` | `remote/.env.aws`、`guideglasses.aws.*` |
 
 ## 開始使用
 
@@ -389,10 +390,10 @@ cd guide_glasses_project_
 ```
 
 **語音模型**：語音辨識與語音指令的模型檔太大，沒有放進 Git。取得方式與校驗方法見
-[`shared/models/README.md`](shared/models/README.md)，下載後放到要建置的專案底下：
-`apps/ai/ai-asr-offline/src/main/assets/`、`edge/ai/ai-asr-offline/src/main/assets/`（各有 `kws/` 與 `zh/`）。
+[`local/shared/models/README.md`](local/shared/models/README.md)，下載後放到要建置的專案底下：
+`local/ai/ai-asr-offline/src/main/assets/`、`backup/edge-v1-local-only/ai/ai-asr-offline/src/main/assets/`（各有 `kws/` 與 `zh/`）。
 
-**共用簽章（選用）**：把 `apps/keystore.properties.example` 複製成 `apps/keystore.properties`，
+**共用簽章（選用）**：把 `local/keystore.properties.example` 複製成 `local/keystore.properties`，
 組員都用同一把簽章，才能互相覆蓋安裝而不必先移除 App。
 
 ### 2. 端側版
@@ -403,7 +404,7 @@ gradlew.bat assembleDebug
 adb -s <眼鏡序號> install -r -g app/build/outputs/apk/debug/app-debug.apk
 ```
 
-- `edge/local.properties` 只需要 `sdk.dir`。
+- `backup/edge-v1-local-only/local.properties` 只需要 `sdk.dir`。
 - 端側版用這台電腦自己的 debug 簽章。眼鏡上已經有別台電腦簽的「導盲眼鏡」時，要先移除才能安裝（眼鏡上的人臉資料會一起刪掉）。
 - 在眼鏡上打開「**導盲眼鏡**」。
 
@@ -430,11 +431,11 @@ cloudflared tunnel --url http://localhost:8001
 
 用瀏覽器開 `https://<你的通道>.trycloudflare.com/health`，看到 `{"status":"ok"}` 就代表成功。
 臨時通道每次重開網址都會變；要固定網址，需要自己的網域加上 Cloudflare 具名通道，見
-[`backend/deploy/cloudflare/README.md`](backend/deploy/cloudflare/README.md)。
+[`remote/deploy/cloudflare/README.md`](remote/deploy/cloudflare/README.md)。
 
 **3-2. 設定並建置 App**
 
-建立 `apps/local.properties`（這個檔案不進版控，金鑰只會留在你的電腦）：
+建立 `local/local.properties`（這個檔案不進版控，金鑰只會留在你的電腦）：
 
 ```properties
 sdk.dir=C\:\\Users\\<你的帳號>\\AppData\\Local\\Android\\Sdk
@@ -463,10 +464,10 @@ adb -s <手機序號> install -r companion/companion-app/build/outputs/apk/cloud
 
 ### 4. AWS 版
 
-完整步驟與費用見 [`backend/deploy/aws/README.md`](backend/deploy/aws/README.md)，以下是重點：
+完整步驟與費用見 [`remote/deploy/aws/README.md`](remote/deploy/aws/README.md)，以下是重點：
 
 1. 登入 AWS Academy → Learner Lab → **Start Lab**，把「AWS Details」裡 AWS CLI 的憑證貼到 `%USERPROFILE%\.aws\credentials`（每次開 Lab 都要重貼）。
-2. 把 `backend/.env.aws.example` 複製成 `backend/.env.aws` 填入金鑰；`GUIDEGLASSES_API_KEY` 建議另外產生一把，不要和 Cloudflare 版共用。
+2. 把 `remote/.env.aws.example` 複製成 `remote/.env.aws` 填入金鑰；`GUIDEGLASSES_API_KEY` 建議另外產生一把，不要和 Cloudflare 版共用。
 3. 打包並部署，完成後會自動驗證，並印出 Function URL：
    ```bash
    .venv\Scripts\python deploy\aws\build_lambda.py
@@ -474,7 +475,7 @@ adb -s <手機序號> install -r companion/companion-app/build/outputs/apk/cloud
    ```bash
    .venv\Scripts\python deploy\aws\deploy.py deploy
    ```
-4. 在 `apps/local.properties` 加上 `guideglasses.aws.busApiEndpoint`、`guideglasses.aws.llmEndpoint`（加 `/route`）、`guideglasses.aws.apiKey`、`guideglasses.aws.photoEndpoint`。
+4. 在 `local/local.properties` 加上 `guideglasses.aws.busApiEndpoint`、`guideglasses.aws.llmEndpoint`（加 `/route`）、`guideglasses.aws.apiKey`、`guideglasses.aws.photoEndpoint`。
 5. 建置 `:app:assembleAwsDebug :companion:companion-app:assembleAwsDebug`，安裝方式同 Cloudflare 版，App 名稱是「導盲眼鏡 AWS」「導盲定位 AWS」。
 
 > Lab 結束後網址一律回 502；重新 Start Lab 後約十幾分鐘內會自己恢復，不必重新部署。
@@ -491,9 +492,9 @@ adb -s <手機序號> install -r companion/companion-app/build/outputs/apk/cloud
    ```bash
    adb -s <眼鏡序號> shell settings put global auto_time 1
    ```
-2. **同步人臉**：啟動註冊工具（照片放在 `shared/faces/<姓名>/`），用 USB 讓眼鏡連到這台電腦，再對眼鏡說「同步人臉」：
+2. **同步人臉**：啟動註冊工具（照片放在 `local/shared/faces/<姓名>/`），用 USB 讓眼鏡連到這台電腦，再對眼鏡說「同步人臉」：
    ```bash
-   python apps/tools/face_enroll_server.py --dir shared/faces
+   python local/tools/face_enroll_server.py --dir local/shared/faces
    ```
    ```bash
    adb -s <眼鏡序號> reverse tcp:8100 tcp:8100
@@ -531,7 +532,7 @@ adb shell am broadcast -a com.guideglasses.cloudflare.DEBUG --es cmd DETECT_OBST
 
 常用的 `cmd`：`ASK --es text 你好`（把一句話當成語音辨識結果）、`SET_BACKEND --es url <網址>`、
 `PLAN_BUS_ROUTE`、`CONFIRM_BUS`、`READINESS_CHECK`、`SYNC_PEOPLE`、`CAMERA_TEST`、`STOP`，完整清單見 `MainActivity.kt`。
-要實測語音指令的偵測率，用 `apps/tools/test_commands.ps1`。
+要實測語音指令的偵測率，用 `local/tools/test_commands.ps1`。
 
 ## 常見問題
 
@@ -554,20 +555,20 @@ adb shell am broadcast -a com.guideglasses.cloudflare.DEBUG --es cmd DETECT_OBST
 - 指令偵測在播報時也一直開著（才能隨時喊停），所以眼鏡會聽到自己的聲音；播報裡有完整的指令詞就可能自己再觸發一次。目前「正在測試相機」「正在同步人臉」「請先說「查公車路線」」「上車前可以說「確認公車」」，以及聽不懂時的「你可以說「唸給我聽」、「這是誰」、「翻成英文」」都有這個問題；持續偵測的播報已改成不含指令詞。
 - 危險警示同等級不能互相打斷，只能排隊。室內鏡頭對著人時，持續偵測大約每 3 秒誤報一次「就在眼前，行人」，警示會堆成一串，其他回答被擠到後面，關掉持續偵測後還會播一陣子。
 - 助理的網頁搜尋只拿得到摘要，「台北101幾點開門」這類細節有時查得到、有時查不到。AWS 版沒有網頁搜尋（`ddgs` 放不進 Lambda 的大小上限），天氣、新聞、記憶都能用。
-- 助理的長期記憶是明文（`backend/data/assistant_memory.json`，AWS 版在 DynamoDB），每次問 LLM 時會一起送到 OpenAI；網頁搜尋的關鍵字會送到 DuckDuckGo。Cloudflare 版和 AWS 版的記憶不互通。
+- 助理的長期記憶是明文（`remote/data/assistant_memory.json`，AWS 版在 DynamoDB），每次問 LLM 時會一起送到 OpenAI；網頁搜尋的關鍵字會送到 DuckDuckGo。Cloudflare 版和 AWS 版的記憶不互通。
 - 連網版的對話紀錄只放在眼鏡 App 的記憶體（最近 20 則，關掉 App 就消失），不寫成檔案，後端也不保存；但每次問 LLM 時，整份紀錄都會經後端送到 OpenAI。紀錄裡有用過的功能和播報的結果，包括「這是誰」認出的名字、「唸給我聽」讀到的文字（最多 200 字），所以「剛剛那個人是誰」才答得出來。認人和讀字本身仍在眼鏡上離線執行，照片與人臉特徵不會跟著送出；只用這些功能、之後沒有問 LLM，就不會送出去。端側版沒有 LLM，沒有這個情況。
 - 背景限制在每次安裝、每次開機後都會被系統重設，目前要靠 adb 重新設定；量產需要 Device Owner 或 MDM 佈建。
 - App 連不上後端時一律說「目前沒有網路」，不會記錄真正的錯誤原因。
 - Cloudflare 版：臨時通道網址會變，固定網址需要網域加具名通道；家裡的電腦要一直開著。
 - AWS 版：Lab 結束後不能用；Lambda 在美國西岸，查公車比 Cloudflare 版慢（實測 7.2 秒對 3.1 秒）；確認公車不跑 YOLO。
-- 測試用的眼鏡上，`com.guideglasses` 目前是組員的「導盲眼鏡_0924」，語音指令被關閉，不是 `edge/` 的版本。
+- 測試用的眼鏡上，`com.guideglasses` 目前是組員的「導盲眼鏡_0924」，語音指令被關閉，不是 `backup/edge-v1-local-only/` 的版本。
 
 ## 文件
 
 - [操作卡（PDF）](docs/AI導盲眼鏡操作卡.pdf) · [專題計畫書（PDF）](docs/AI導盲眼鏡專題計畫書.pdf) · [專題心得（PDF）](docs/AI導盲眼鏡專題心得.pdf) · [目前進度與目標（PDF）](docs/目前進度與目標.pdf)
 - [導航整合企畫書：地端版（PDF）](docs/proposals/導盲眼鏡_導航整合企畫書_地端版.pdf) · [AWS Learner Lab 版（PDF）](docs/proposals/導盲眼鏡_導航整合企畫書_AWS_Learner_Lab版.pdf)
 - [系統架構](docs/ARCHITECTURE.md) · [裝置實測紀錄](docs/DEVICE_FINDINGS.md) · [眼鏡佈建](docs/PROVISIONING.md) · [開發者指南](docs/DEVELOPER_GUIDE.md)
-- [後端說明](backend/README.md) · [Cloudflare 通道部署](backend/deploy/cloudflare/README.md) · [AWS Lambda 部署](backend/deploy/aws/README.md) · [人臉註冊工具](apps/tools/README.md)
+- [後端說明](remote/README.md) · [Cloudflare 通道部署](remote/deploy/cloudflare/README.md) · [AWS Lambda 部署](remote/deploy/aws/README.md) · [人臉註冊工具](local/tools/README.md)
 - [2026-09-29 三版重整紀錄](docs/RESTRUCTURE_NOTES.md)
 
 ## 授權
